@@ -1100,11 +1100,11 @@ function renderWeekTabs() {
   };
   const buttons = `<div style="display:flex;gap:8px;">${quickBtn(0)}${quickBtn(1)}</div>`;
 
-  // ボタン以外の週（3週後など）を選んでいるときの表示
+  // 閉じているとき、ボタン以外の週（3週後など）を選んでいたら文字で補足
   let extraNote = '';
-  if (currentWeekOffset !== 0 && currentWeekOffset !== 1) {
+  if (!weekPickerOpen && currentWeekOffset !== 0 && currentWeekOffset !== 1) {
     const w = getWeekDates(currentWeekOffset);
-    extraNote = `<div style="margin-top:8px;background:var(--green-pale);border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700;color:var(--green-deep);">選択中：${relWeekLabel(currentWeekOffset)}　${w.labels[0]}(月)〜${w.labels[4]}(金)</div>`;
+    extraNote = `<div style="margin-top:9px;background:var(--green-pale);border:1.5px solid var(--green-bright);border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700;color:var(--green-deep);">📌 選択中：${relWeekLabel(currentWeekOffset)}　${w.labels[0]}(月)〜${w.labels[4]}(金)</div>`;
   }
 
   const toggle = `<div onclick="toggleWeekPicker()" style="text-align:center;margin-top:10px;cursor:pointer;font-size:12px;font-weight:700;color:var(--green-mid);">${weekPickerOpen ? 'カレンダーを閉じる ▲' : '📅 カレンダーで確認・ほかの週を選ぶ ▼'}</div>`;
@@ -1131,6 +1131,7 @@ function renderWeekTabs() {
     WK.map((w, i) => `<div style="text-align:center;font-size:11px;padding:4px 0;color:${i===0?'#cc7f7f':i===6?'#7f97cc':'var(--text-light)'};">${w}</div>`).join('') + `</div>`;
 
   let cells = '';
+  let selRow = -1; // 選択中の帯がある行（ラベル配置用）
   for (let i = 0; i < rowCount * 7; i++) {
     const d = new Date(gridStart); d.setDate(gridStart.getDate() + i);
     const iso = _isoOf(d);
@@ -1142,29 +1143,41 @@ function renderWeekTabs() {
     const closed = CLOSED_DATES.includes(iso);
     const isToday = iso === todayIso;
     const num = d.getDate();
+    if (selected && wd === 1) selRow = Math.floor(i / 7); // 選択中の週の月曜がある行
 
-    let content;
+    let inner;
     if (isToday) {
-      content = `<span style="display:inline-flex;flex-direction:column;align-items:center;line-height:1;">
-        <span style="font-size:8px;font-weight:700;color:${selected?'#fff':'var(--orange-accent)'};">本日</span>
-        <span style="display:inline-block;min-width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--orange-accent);color:#fff;font-weight:700;${closed?'text-decoration:line-through;':''}">${num}</span>
-      </span>`;
+      inner = `<div style="width:100%;display:flex;align-items:center;justify-content:center;">
+        <span style="display:inline-flex;flex-direction:column;align-items:center;line-height:1;">
+          <span style="font-size:8px;font-weight:700;color:var(--orange-accent);">本日</span>
+          <span style="display:inline-block;min-width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--orange-accent);color:#fff;font-weight:700;${closed?'text-decoration:line-through;':''}">${num}</span>
+        </span>
+      </div>`;
+    } else if (off !== null) {
+      // 注文できる週：月〜金をひとつながりの帯に（月=左端・金=右端・間は角なし）
+      const bg = selected ? 'var(--green-deep)' : 'rgba(82,183,136,0.2)';
+      const color = selected ? '#fff' : (closed ? 'rgba(26,61,43,0.4)' : 'var(--green-deep)');
+      const radius = wd === 1 ? '9px 0 0 9px' : wd === 5 ? '0 9px 9px 0' : '0';
+      inner = `<div style="width:100%;height:30px;display:flex;align-items:center;justify-content:center;background:${bg};border-radius:${radius};color:${color};font-size:13px;font-weight:700;${closed?'text-decoration:line-through;':''}">${num}</div>`;
     } else {
-      let color, bg = 'transparent';
-      if (selected)            { color = '#fff'; bg = 'var(--green-deep)'; }
-      else if (selectable)     { color = closed ? 'rgba(26,61,43,0.4)' : 'var(--green-deep)'; bg = 'rgba(82,183,136,0.16)'; }
-      else if (!inMonth)       { color = 'rgba(26,61,43,0.2)'; }
-      else if (closed)         { color = 'rgba(26,61,43,0.3)'; }
-      else if (wd === 0)       { color = '#cc7f7f'; }
-      else if (wd === 6)       { color = '#7f97cc'; }
-      else                     { color = 'rgba(26,61,43,0.34)'; }
-      content = `<span style="display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:8px;background:${bg};color:${color};font-size:13px;font-weight:${selected||selectable?'700':'500'};${closed?'text-decoration:line-through;':''}">${num}</span>`;
+      let color;
+      if (!inMonth)       color = 'rgba(26,61,43,0.2)';
+      else if (closed)    color = 'rgba(26,61,43,0.3)';
+      else if (wd === 0)  color = '#cc7f7f';
+      else if (wd === 6)  color = '#7f97cc';
+      else                color = 'rgba(26,61,43,0.34)';
+      inner = `<div style="width:100%;height:30px;display:flex;align-items:center;justify-content:center;color:${color};font-size:13px;font-weight:500;${closed?'text-decoration:line-through;':''}">${num}</div>`;
     }
 
-    const clickable = selectable && !selected;
-    cells += `<div ${clickable ? `onclick="selectWeek(${off})"` : ''} style="${clickable?'cursor:pointer;':''}display:flex;align-items:center;justify-content:center;height:40px;">${content}</div>`;
+    const clickable = (off !== null) && !selected;
+    cells += `<div ${clickable ? `onclick="selectWeek(${off})"` : ''} style="${clickable?'cursor:pointer;':''}height:40px;display:flex;align-items:center;">${inner}</div>`;
   }
-  const grid = `<div style="display:grid;grid-template-columns:repeat(7,1fr);">${cells}</div>`;
+  // 選択中の帯の上に「選択中の週」タグを重ねる
+  let selTag = '';
+  if (selRow >= 0) {
+    selTag = `<div style="position:absolute;top:${selRow * 40 - 7}px;left:calc(100% / 7 + 3px);background:var(--green-deep);color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:100px;white-space:nowrap;z-index:2;box-shadow:0 1px 4px rgba(26,61,43,0.3);">📌 選択中の週</div>`;
+  }
+  const grid = `<div style="position:relative;display:grid;grid-template-columns:repeat(7,1fr);">${cells}${selTag}</div>`;
 
   const footer = `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
     <button onclick="calGoToday()" style="background:var(--cream);border:1px solid rgba(26,61,43,0.12);border-radius:100px;padding:6px 16px;font-size:12px;font-weight:700;color:var(--green-mid);cursor:pointer;">今日</button>
