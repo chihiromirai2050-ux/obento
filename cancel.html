@@ -100,6 +100,16 @@
   .error-msg { color:#e05252; font-size:12px; font-weight:600; margin-top:8px; display:none; }
   .error-msg.visible { display:block; }
 
+  .ack { display:flex; align-items:center; gap:11px; margin:0 0 8px; padding:14px 16px;
+    border:2px solid rgba(224,122,47,0.4); border-radius:12px; background:var(--orange-light); cursor:pointer; transition:all 0.15s; }
+  .ack.checked { border-color:var(--green-bright); background:var(--green-pale); }
+  .ack-box { width:24px; height:24px; border-radius:7px; border:2px solid rgba(26,61,43,0.25); background:#fff;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .ack.checked .ack-box { background:var(--green-bright); border-color:var(--green-bright); }
+  .ack-box svg { width:13px; height:13px; opacity:0; }
+  .ack.checked .ack-box svg { opacity:1; }
+  .ack-text { font-size:13px; font-weight:700; color:var(--text-dark); line-height:1.55; }
+
   .submit-btn { width:100%; padding:18px; background:var(--orange-accent); color:#fff; font-family:'Noto Sans JP',sans-serif;
     font-size:16px; font-weight:700; border:none; border-radius:var(--radius); cursor:pointer; letter-spacing:0.04em;
     transition:transform 0.15s,box-shadow 0.2s; box-shadow:0 6px 24px rgba(224,122,47,0.35); margin-top:6px; }
@@ -176,6 +186,13 @@
     <textarea class="reason" id="reason" rows="3" placeholder="例）その日は外出のため／木曜を大盛に変えたい　など"></textarea>
     <div class="error-msg" id="reason-error">内容を入力してください</div>
   </div>
+
+  <!-- 確認チェック -->
+  <label class="ack" id="ack-label" onclick="toggleAck()">
+    <span class="ack-box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+    <span class="ack-text">上記を確認しました（これは「依頼」で、すぐには取り消し・変更されないこと）</span>
+  </label>
+  <div class="error-msg" id="ack-error" style="margin-bottom:14px;">確認のチェックを入れてください</div>
 
   <button class="submit-btn" id="submit-btn" onclick="submitRequest()">依頼を送信する →</button>
 </main>
@@ -285,6 +302,7 @@ const WEEK_OFFSETS = [-1, 0, 1, 2];
 let kind = 'キャンセル';
 let weekOffset = 0;
 let selectedDays = {}; // { 'M/D(曜)': true }
+let acked = false;     // 「確認しました」チェック
 
 function todayISO() {
   const d = new Date(); d.setHours(0,0,0,0);
@@ -301,6 +319,12 @@ function pickKind(k) {
   document.getElementById('reason').placeholder = (k === '変更')
     ? '例）木曜を「しゃけ 白ごはん大盛」に変えたい'
     : '例）その日は外出のため（任意）';
+}
+
+function toggleAck() {
+  acked = !acked;
+  document.getElementById('ack-label').classList.toggle('checked', acked);
+  if (acked) document.getElementById('ack-error').classList.remove('visible');
 }
 
 function renderWeeks() {
@@ -394,6 +418,11 @@ function submitRequest() {
     valid = false;
   } else {
     document.getElementById('reason-error').classList.remove('visible');
+  }
+  // 確認チェック
+  if (!acked) {
+    document.getElementById('ack-error').classList.add('visible');
+    valid = false;
   }
   if (!valid) {
     document.querySelector('.error-msg.visible')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
