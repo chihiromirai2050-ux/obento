@@ -631,7 +631,6 @@
   <div class="header-inner">
     <div class="header-badge">Weekly Bento Order</div>
     <h1 class="header-title">お弁当<em>注文</em>フォーム</h1>
-    <p class="header-sub">食べたいお弁当を選んで注文してください。<br>会社が半額を負担します。</p>
     <div class="header-meta">
       <div class="header-meta-item">
         <div class="icon">📅</div>
@@ -658,7 +657,7 @@
     <div onclick="toggleOrdersTable()" style="display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;user-select:none;">
       <div style="display:flex;flex-direction:column;gap:3px;min-width:0;">
         <div class="section-label" style="margin-bottom:0;">📋 注文状況をチェック</div>
-        <div style="font-size:11.5px;color:var(--orange-accent);font-weight:700;">注文の変更もこちらからできます</div>
+        <div style="font-size:11.5px;color:var(--orange-accent);font-weight:700;">✏️ 注文の変更もこちら</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <button onclick="event.stopPropagation();loadOrdersTable();" id="orders-refresh-btn" style="display:none;background:var(--cream);border:1.5px solid rgba(26,61,43,0.12);border-radius:100px;padding:6px 16px;font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:700;color:var(--green-mid);cursor:pointer;">↻ 更新</button>
@@ -666,10 +665,6 @@
       </div>
     </div>
     <div id="orders-table-panel" style="display:none;margin-top:14px;">
-      <div style="background:var(--green-pale);border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:12px;line-height:1.7;color:var(--green-deep);">
-        注文を変更したいときは、ご自身の<b>変更したい該当のメニュー</b>を押すと変更ページに進めます。<br>
-        当日・過ぎた日・休業日は、変更できません。
-      </div>
       <div id="orders-table-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
         <div style="padding:20px 0;text-align:center;color:var(--text-light);font-size:13px;">読み込み中…</div>
       </div>
@@ -696,10 +691,6 @@
   <div class="week-section fade-in" style="background:var(--warm-white);border-radius:18px;padding:20px 16px;margin-bottom:28px;box-shadow:0 4px 24px rgba(26,61,43,0.10);border:1px solid rgba(26,61,43,0.06);">
     <div class="section-label" style="margin-bottom:10px;">📅 どの週の注文？</div>
     <div id="week-tabs" style="margin-top:4px;"></div>
-    <div style="margin-top:12px;background:var(--orange-light);border:1.5px solid rgba(224,122,47,0.4);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text-dark);line-height:1.6;">
-      <span style="font-weight:700;color:var(--orange-accent);">⚠️ 注意</span><br>
-      週を切り替えると、<span style="font-weight:700;">選んだメニューはリセットされます。</span>先に週を選んでから、メニューを選んでください。
-    </div>
 
   <!-- メニュー選択 -->
   <div class="menu-section fade-in">
@@ -1069,11 +1060,6 @@ function renderWeekTabs() {
   if (calY === null) { const p = getWeekDates(currentWeekOffset).isos[0].split('-').map(Number); calY = p[0]; calM = p[1] - 1; }
 
   // 注意書き（週の取り違え防止）
-  const caution = `<div style="display:flex;align-items:flex-start;gap:6px;background:var(--orange-light);border:1.5px solid rgba(224,122,47,0.4);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:12px;line-height:1.6;color:var(--text-dark);">
-    <span style="font-weight:700;color:var(--orange-accent);flex-shrink:0;">⚠️</span>
-    <span>どの週の注文か、<b>お間違えのないよう</b>日付を確認して選んでください。</span>
-  </div>`;
-
   // クイック選択ボタン（来週＝遅れ受付の場合あり / 再来週＝締切前）
   const quickBtn = (off) => {
     const wd = getWeekDates(off);
@@ -1100,7 +1086,7 @@ function renderWeekTabs() {
 
   const toggle = `<div onclick="toggleWeekPicker()" style="text-align:center;margin-top:10px;cursor:pointer;font-size:12px;font-weight:700;color:var(--green-mid);">${weekPickerOpen ? 'カレンダーを閉じる ▲' : '📅 カレンダーで確認・ほかの週を選ぶ ▼'}</div>`;
 
-  let html = caution + buttons + extraNote + toggle;
+  let html = buttons + extraNote + toggle;
   if (!weekPickerOpen) { box.innerHTML = html; return; }
 
   // ── カレンダー本体 ──
