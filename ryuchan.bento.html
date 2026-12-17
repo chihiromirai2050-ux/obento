@@ -1013,8 +1013,7 @@ function selectWeek(offset) {
   dateISOs = w.isos;
   recalcClosedDays();
   DAYS.forEach(d => { selections[d] = []; skipped[d] = false; });
-  weekPickerOpen = false; // 週を選んだらカレンダーは閉じる
-  renderWeekTabs();
+  renderWeekTabs(); // カレンダーの開閉状態は保持（押しても開いたまま）
   updateDeadlineChip();
   const tw = document.getElementById('target-week');
   if (tw) tw.textContent = w.weekLabel;
@@ -1064,6 +1063,13 @@ function toggleWeekPicker() {
 }
 function calShiftMonth(delta) { const d = new Date(calY, calM + delta, 1); calY = d.getFullYear(); calM = d.getMonth(); renderWeekTabs(); }
 function calGoToday() { const d = new Date(); calY = d.getFullYear(); calM = d.getMonth(); renderWeekTabs(); }
+// 週ボタンを押したら、その週を選んでカレンダーも開く（選んだ週を確認できるように）
+function selectWeekAndOpen(off) {
+  const p = getWeekDates(off).isos[0].split('-').map(Number);
+  calY = p[0]; calM = p[1] - 1; // 選んだ週の月を表示
+  weekPickerOpen = true;
+  selectWeek(off);
+}
 
 // 週選択を折りたたみ式カレンダーで描画
 function renderWeekTabs() {
@@ -1071,20 +1077,40 @@ function renderWeekTabs() {
   if (!box) return;
   if (calY === null) { const p = getWeekDates(currentWeekOffset).isos[0].split('-').map(Number); calY = p[0]; calM = p[1] - 1; }
 
-  const sel = getWeekDates(currentWeekOffset);
-  const di  = deadlineInfo(currentWeekOffset);
-  const summaryDl = di.passed ? '締切後（遅れて受付中）' : `締切 ${di.text}(水)`;
-
-  // 折りたたみバー（常に表示）
-  const bar = `<div onclick="toggleWeekPicker()" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--cream);border:1.5px solid rgba(26,61,43,0.14);border-radius:12px;padding:12px 14px;cursor:pointer;">
-    <div style="min-width:0;">
-      <div style="font-size:11px;color:var(--text-light);font-weight:700;margin-bottom:2px;">注文する週（${relWeekLabel(currentWeekOffset)}）</div>
-      <div style="font-size:14px;font-weight:700;color:var(--green-deep);">${sel.labels[0]}(月)〜${sel.labels[4]}(金)<span style="font-size:11px;color:var(--orange-accent);font-weight:700;margin-left:6px;">${summaryDl}</span></div>
-    </div>
-    <span style="flex-shrink:0;font-size:12px;font-weight:700;color:var(--green-mid);white-space:nowrap;">${weekPickerOpen ? '閉じる ▲' : 'カレンダーで選ぶ ▼'}</span>
+  // 注意書き（週の取り違え防止）
+  const caution = `<div style="display:flex;align-items:flex-start;gap:6px;background:var(--orange-light);border:1.5px solid rgba(224,122,47,0.4);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:12px;line-height:1.6;color:var(--text-dark);">
+    <span style="font-weight:700;color:var(--orange-accent);flex-shrink:0;">⚠️</span>
+    <span>どの週の注文か、<b>お間違えのないよう</b>日付を確認して選んでください。</span>
   </div>`;
 
-  if (!weekPickerOpen) { box.innerHTML = bar; return; }
+  // クイック選択ボタン（来週＝遅れ受付の場合あり / 再来週＝締切前）
+  const quickBtn = (off) => {
+    const wd = getWeekDates(off);
+    const di = deadlineInfo(off);
+    const active = off === currentWeekOffset;
+    const status = di.passed ? '締切後・遅れて受付中' : `締切 ${di.text}(水)`;
+    const relColor = active ? '#8fd9b3' : (di.passed ? 'var(--orange-accent)' : 'var(--green-mid)');
+    const statusColor = active ? (di.passed ? '#f3b07a' : 'rgba(255,255,255,0.82)') : (di.passed ? 'var(--orange-accent)' : 'var(--text-light)');
+    return `<button onclick="selectWeekAndOpen(${off})" style="flex:1;min-width:0;text-align:left;cursor:pointer;font-family:'Noto Sans JP',sans-serif;
+      background:${active ? 'var(--green-deep)' : 'var(--cream)'};border:2px solid ${active ? 'var(--green-deep)' : 'rgba(26,61,43,0.14)'};border-radius:12px;padding:11px 13px;">
+      <div style="font-size:11px;font-weight:700;color:${relColor};">${relWeekLabel(off)}${active ? ' ✓' : ''}</div>
+      <div style="font-size:13px;font-weight:700;color:${active ? '#fff' : 'var(--text-dark)'};margin:3px 0;line-height:1.35;">${wd.labels[0]}(月)〜${wd.labels[4]}(金)</div>
+      <div style="font-size:10px;font-weight:700;color:${statusColor};line-height:1.3;">${status}</div>
+    </button>`;
+  };
+  const buttons = `<div style="display:flex;gap:8px;">${quickBtn(0)}${quickBtn(1)}</div>`;
+
+  // ボタン以外の週（3週後など）を選んでいるときの表示
+  let extraNote = '';
+  if (currentWeekOffset !== 0 && currentWeekOffset !== 1) {
+    const w = getWeekDates(currentWeekOffset);
+    extraNote = `<div style="margin-top:8px;background:var(--green-pale);border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700;color:var(--green-deep);">選択中：${relWeekLabel(currentWeekOffset)}　${w.labels[0]}(月)〜${w.labels[4]}(金)</div>`;
+  }
+
+  const toggle = `<div onclick="toggleWeekPicker()" style="text-align:center;margin-top:10px;cursor:pointer;font-size:12px;font-weight:700;color:var(--green-mid);">${weekPickerOpen ? 'カレンダーを閉じる ▲' : '📅 カレンダーで確認・ほかの週を選ぶ ▼'}</div>`;
+
+  let html = caution + buttons + extraNote + toggle;
+  if (!weekPickerOpen) { box.innerHTML = html; return; }
 
   // ── カレンダー本体 ──
   const WK = ['日','月','火','水','木','金','土'];
@@ -1146,7 +1172,7 @@ function renderWeekTabs() {
   </div>
   <div style="margin-top:8px;font-size:11px;color:var(--text-light);line-height:1.6;text-align:center;">注文したい週の<b style="color:var(--green-mid);">平日（緑）</b>を押すと、その週が選べます。</div>`;
 
-  box.innerHTML = bar + nav + wkHead + grid + footer;
+  box.innerHTML = html + nav + wkHead + grid + footer;
 }
   
 const selections = { 月: [], 火: [], 水: [], 木: [], 金: [] };
