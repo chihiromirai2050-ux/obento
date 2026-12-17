@@ -269,7 +269,9 @@ function nameInput(val) {
   const filtered = q ? NAMES.filter(n => n.includes(q)) : NAMES;
   showSuggestions(filtered, q);
   nameActiveIdx = -1;
-  if (!q) document.getElementById('my-orders-section').style.display = 'none';
+  if (!q) { document.getElementById('my-orders-section').style.display = 'none'; return; }
+  // キーボードで名前を打ち切った（リストと完全一致した）ときも本人の注文を表示
+  if (NAMES.includes(q)) loadMyOrders(q);
 }
 function showSuggestions(list, q) {
   const box = document.getElementById('name-suggestions');
