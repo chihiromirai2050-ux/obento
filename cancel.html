@@ -313,21 +313,39 @@ async function loadMyOrders(name) {
   renderMyOrders(name);
 }
 
+// 対象の週（キャンセルで選べる範囲）の曜日ラベル集合。曜日チェックと同じ条件：
+// 今週〜これから3週のうち、過ぎていない・休業でない日だけ。
+function getSelectableDayLabels() {
+  const tIso = todayISO();
+  const set = new Set();
+  WEEK_OFFSETS.forEach(off => {
+    const w = getWeekDates(off);
+    w.isos.forEach((iso, i) => {
+      if (iso >= tIso && !CLOSED_DATES.includes(iso)) set.add(`${w.labels[i]}(${DAYS[i]})`);
+    });
+  });
+  return set;
+}
+
 function renderMyOrders(name) {
   const body = document.getElementById('my-orders-body');
   const mine = (allOrdersCache || []).filter(o => o.name === name);
+  const allowed = getSelectableDayLabels(); // 対象の週に出てくる曜日だけに絞る
   const DOW = ['mon', 'tue', 'wed', 'thu', 'fri'];
   let html = '';
   mine.forEach(o => {
     const parts = String(o.weekLabel || '').split('・');
     const lines = [];
     DOW.forEach((d, i) => {
-      const menu = String(o[d] || '').trim();
-      if (menu) lines.push(`<div class="mo-line"><span class="mo-day">${escapeHtml_(parts[i] || '')}</span><span class="mo-menu">${escapeHtml_(menu)}</span></div>`);
+      const menu  = String(o[d] || '').trim();
+      const label = String(parts[i] || '').trim();
+      if (menu && allowed.has(label)) {
+        lines.push(`<div class="mo-line"><span class="mo-day">${escapeHtml_(label)}</span><span class="mo-menu">${escapeHtml_(menu)}</span></div>`);
+      }
     });
     if (lines.length) html += `<div class="mo-week">${lines.join('')}</div>`;
   });
-  body.innerHTML = html || '<div class="mo-empty">現在、登録されている注文は見つかりませんでした。</div>';
+  body.innerHTML = html || '<div class="mo-empty">この期間に取り消せる注文は見つかりませんでした。</div>';
 }
 
 function escapeHtml_(s) {
