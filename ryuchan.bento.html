@@ -1846,7 +1846,7 @@ function renderOrdersTable() {
 
   wrap.innerHTML = tabs + `
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-      <table style="border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:12px;">
+      <table style="border-collapse:separate;border-spacing:0;width:100%;min-width:840px;font-size:12px;">
         <thead>
           <tr style="color:#fff;">
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);position:sticky;left:0;z-index:2;">氏名</th>
@@ -1856,6 +1856,7 @@ function renderOrdersTable() {
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);">水曜</th>
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);">木曜</th>
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);">金曜</th>
+            <th style="padding:10px 12px;text-align:center;font-weight:700;white-space:nowrap;background:var(--green-deep);">変更</th>
           </tr>
         </thead>
         <tbody>
@@ -1870,6 +1871,7 @@ function renderOrdersTable() {
               <td style="padding:10px 12px;background:${bg};">${cell(o.wed, closedWed)}</td>
               <td style="padding:10px 12px;background:${bg};">${cell(o.thu, closedThu)}</td>
               <td style="padding:10px 12px;background:${bg};">${cell(o.fri, closedFri)}</td>
+              <td style="padding:10px 12px;background:${bg};text-align:center;"><a href="cancel.html?name=${encodeURIComponent(o.name || '')}&week=${encodeURIComponent(ordersActiveWeek || '')}" style="display:inline-block;background:var(--orange-accent);color:#fff;border-radius:100px;padding:6px 16px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;">変更</a></td>
             </tr>`;
           }).join('')}
         </tbody>
