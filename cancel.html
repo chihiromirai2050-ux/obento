@@ -397,7 +397,7 @@ function renderDays() {
     const iso = w.isos[i];
     const dateLabel = `${w.labels[i]}(${day})`;
     const closed = CLOSED_DATES.includes(iso);
-    const past = iso < tIso;
+    const past = iso <= tIso; // 今日はもう受け取り済みなので変更不可
     const disabled = closed || past;
     const sel = !!selectedDays[dateLabel];
     let state = '';
@@ -544,7 +544,7 @@ function showSuccess(name, days, reason) {
   const tIso = todayISO();
   for (const off of WEEK_OFFSETS) {
     const w = getWeekDates(off);
-    const hasSelectable = w.isos.some(iso => iso >= tIso && !CLOSED_DATES.includes(iso));
+    const hasSelectable = w.isos.some(iso => iso > tIso && !CLOSED_DATES.includes(iso));
     if (hasSelectable) { weekOffset = off; break; }
   }
 })();
@@ -569,7 +569,7 @@ updateDeadlineNote();
       const w = getWeekDates(weekOffset);
       const iso = w.isos[i];
       const label = `${w.labels[i]}(${DAYS[i]})`;
-      if (iso >= todayISO() && !CLOSED_DATES.includes(iso)) {
+      if (iso > todayISO() && !CLOSED_DATES.includes(iso)) {
         selectedDays[label] = true;
         renderDays();
       }
