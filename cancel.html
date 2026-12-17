@@ -561,6 +561,20 @@ updateDeadlineNote();
       if (getWeekDates(off).weekLabel === weekParam) { selectWeek(off); break; }
     }
   }
+  // 曜日（各注文セルから来たとき）：その曜日を選択済みにする
+  const dayParam = params.get('day');
+  if (dayParam) {
+    const i = DAYS.indexOf(dayParam);
+    if (i >= 0) {
+      const w = getWeekDates(weekOffset);
+      const iso = w.isos[i];
+      const label = `${w.labels[i]}(${DAYS[i]})`;
+      if (iso >= todayISO() && !CLOSED_DATES.includes(iso)) {
+        selectedDays[label] = true;
+        renderDays();
+      }
+    }
+  }
   const nameParam = params.get('name');
   if (nameParam && NAMES.includes(nameParam)) {
     document.getElementById('name-select').value = nameParam;
