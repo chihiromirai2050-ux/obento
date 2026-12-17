@@ -659,6 +659,7 @@
       <div id="orders-table-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
         <div style="padding:20px 0;text-align:center;color:var(--text-light);font-size:13px;">読み込み中…</div>
       </div>
+      <a href="cancel.html" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:12px;background:var(--orange-light);border:1.5px solid rgba(224,122,47,0.45);border-radius:12px;text-decoration:none;color:var(--orange-accent);font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;">注文を変更したい方はこちら →</a>
     </div>
   </div>
 
@@ -739,11 +740,11 @@
     </div>
   </button>
 
-  <!-- キャンセル・変更の導線（注文画面の下） -->
+  <!-- 変更の導線（注文画面の下） -->
   <a href="cancel.html" class="fade-in" style="display:flex;align-items:center;gap:13px;background:var(--orange-light);border:1.5px solid rgba(224,122,47,0.5);border-radius:16px;padding:15px 17px;margin-top:28px;text-decoration:none;box-shadow:0 3px 14px rgba(224,122,47,0.14);">
     <span style="font-size:24px;flex-shrink:0;line-height:1;">🗒️</span>
     <span style="flex:1;min-width:0;">
-      <span style="display:block;font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;color:var(--text-dark);">注文のキャンセル・変更はこちら</span>
+      <span style="display:block;font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;color:var(--text-dark);">注文を変更したい方はこちら</span>
     </span>
     <span style="flex-shrink:0;color:var(--orange-accent);font-weight:700;font-size:20px;line-height:1;">→</span>
   </a>
@@ -757,7 +758,7 @@
   <div class="success-detail" id="success-detail"></div>
   <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:16px;">
     <a href="confirm.html" style="display:inline-block;padding:14px 36px;background:var(--orange-accent);color:#fff;font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;border-radius:100px;text-decoration:none;text-align:center;box-shadow:0 4px 16px rgba(224,122,47,0.4);letter-spacing:0.05em;">📋 注文を確認する →</a>
-    <a href="cancel.html" style="display:inline-block;color:var(--green-mid);font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;">キャンセル・変更の依頼はこちら</a>
+    <a href="cancel.html" style="display:inline-block;color:var(--green-mid);font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;">注文を変更したい方はこちら</a>
   </div>
 </div>
 
@@ -1299,7 +1300,7 @@ function showDayPicker(menuId, available) {
         border:2px solid rgba(26,61,43,0.12); border-radius:12px;
         font-family:'Noto Sans JP',sans-serif; font-size:14px; font-weight:700;
         color:var(--text-light); cursor:pointer;
-      ">キャンセル</button>
+      ">閉じる</button>
     </div>
   `;
   overlay.addEventListener('click', e => { if (e.target === overlay) closeDayPicker(); });
