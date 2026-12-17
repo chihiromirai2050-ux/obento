@@ -141,6 +141,14 @@
   .confirm-back-btn { width:100%; padding:13px; background:transparent; color:var(--green-mid); border:2px solid var(--green-mid);
     border-radius:100px; font-family:'Noto Sans JP',sans-serif; font-size:14px; font-weight:700; cursor:pointer; }
   .confirm-back-btn:hover { background:var(--green-mid); color:#fff; }
+
+  .mo-loading, .mo-empty { font-size:13px; color:var(--text-light); padding:6px 2px; line-height:1.6; }
+  .mo-week { border:1.5px solid rgba(26,61,43,0.1); border-radius:10px; padding:10px 12px; margin-top:10px; background:var(--cream); }
+  .mo-week:first-child { margin-top:0; }
+  .mo-line { display:flex; gap:10px; align-items:baseline; padding:5px 0; border-bottom:1px dashed rgba(26,61,43,0.1); }
+  .mo-line:last-child { border-bottom:none; }
+  .mo-day { font-size:13px; font-weight:700; color:var(--green-deep); flex-shrink:0; min-width:74px; }
+  .mo-menu { font-size:13px; color:var(--text-dark); line-height:1.5; }
 </style>
 </head>
 <body>
@@ -176,6 +184,12 @@
       <div class="name-suggestions" id="name-suggestions"></div>
     </div>
     <div class="error-msg" id="name-error">リストから名前を選択してください</div>
+  </div>
+
+  <!-- あなたの現在の注文（名前を選ぶと表示）-->
+  <div class="card" id="my-orders-section" style="display:none;">
+    <div class="section-label"><span id="my-orders-name"></span> さんの現在の注文</div>
+    <div id="my-orders-body"></div>
   </div>
 
   <!-- 種別 -->
@@ -255,6 +269,7 @@ function nameInput(val) {
   const filtered = q ? NAMES.filter(n => n.includes(q)) : NAMES;
   showSuggestions(filtered, q);
   nameActiveIdx = -1;
+  if (!q) document.getElementById('my-orders-section').style.display = 'none';
 }
 function showSuggestions(list, q) {
   const box = document.getElementById('name-suggestions');
@@ -271,6 +286,50 @@ function selectName(name) {
   closeSuggestions();
   input.classList.remove('error-field');
   document.getElementById('name-error').classList.remove('visible');
+  loadMyOrders(name); // 本人の注文を表示
+}
+
+// ── 本人の現在の注文を取得して表示 ──
+let allOrdersCache = null; // 一度取得したら使い回す
+async function loadMyOrders(name) {
+  const section = document.getElementById('my-orders-section');
+  const body = document.getElementById('my-orders-body');
+  document.getElementById('my-orders-name').textContent = name;
+  section.style.display = '';
+  if (allOrdersCache === null) {
+    body.innerHTML = '<div class="mo-loading">読み込み中…</div>';
+    try {
+      const url = GAS_URL + (GAS_URL.includes('?') ? '&' : '?') + '_=' + Date.now();
+      const res = await fetch(url, { cache: 'no-store' });
+      const json = await res.json();
+      allOrdersCache = json.orders || [];
+    } catch (e) {
+      body.innerHTML = '<div class="mo-empty">注文の読み込みに失敗しました。時間をおいて開き直してください。</div>';
+      return;
+    }
+  }
+  renderMyOrders(name);
+}
+
+function renderMyOrders(name) {
+  const body = document.getElementById('my-orders-body');
+  const mine = (allOrdersCache || []).filter(o => o.name === name);
+  const DOW = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  let html = '';
+  mine.forEach(o => {
+    const parts = String(o.weekLabel || '').split('・');
+    const lines = [];
+    DOW.forEach((d, i) => {
+      const menu = String(o[d] || '').trim();
+      if (menu) lines.push(`<div class="mo-line"><span class="mo-day">${escapeHtml_(parts[i] || '')}</span><span class="mo-menu">${escapeHtml_(menu)}</span></div>`);
+    });
+    if (lines.length) html += `<div class="mo-week">${lines.join('')}</div>`;
+  });
+  body.innerHTML = html || '<div class="mo-empty">現在、登録されている注文は見つかりませんでした。</div>';
+}
+
+function escapeHtml_(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 function closeSuggestions() {
   document.getElementById('name-suggestions').classList.remove('active');
