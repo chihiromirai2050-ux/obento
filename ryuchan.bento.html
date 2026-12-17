@@ -695,7 +695,7 @@
   <!-- 週選択 -->
   <div class="week-section fade-in" style="background:var(--warm-white);border-radius:18px;padding:20px 16px;margin-bottom:28px;box-shadow:0 4px 24px rgba(26,61,43,0.10);border:1px solid rgba(26,61,43,0.06);">
     <div class="section-label" style="margin-bottom:10px;">📅 どの週の注文？</div>
-    <div id="week-tabs" style="display:flex;gap:8px;"></div>
+    <div id="week-tabs" style="margin-top:4px;"></div>
     <div style="margin-top:12px;background:var(--orange-light);border:1.5px solid rgba(224,122,47,0.4);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text-dark);line-height:1.6;">
       <span style="font-weight:700;color:var(--orange-accent);">⚠️ 注意</span><br>
       週を切り替えると、<span style="font-weight:700;">選んだメニューはリセットされます。</span>先に週を選んでから、メニューを選んでください。
@@ -1022,43 +1022,83 @@ function selectWeek(offset) {
   updateAll();
 }
 
-// 週選択ボタンを描画
+// 「今日から何週先か」の相対ラベル
+function relWeekLabel(off) {
+  if (off === -1) return '今週';
+  if (off === 0)  return '来週';
+  if (off === 1)  return '再来週';
+  return `${off + 1}週後`;
+}
+
+// 週選択をカレンダー型で描画（今日に印・頼みたい週の帯を押して選ぶ）
 function renderWeekTabs() {
   const box = document.getElementById('week-tabs');
   if (!box) return;
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  box.innerHTML = WEEK_OPTIONS.map(w => {
-    const active = w.offset === currentWeekOffset;
-    const wd = getWeekDates(w.offset);
-    // 締め切り＝その週の月曜の5日前（前週の水曜）
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const tIso = `${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
+  const GT = 'grid-template-columns:58px repeat(5,1fr);';
+
+  // 曜日見出し
+  const header = `<div style="display:grid;${GT}padding:0 8px 4px;"><div></div>` +
+    DAYS.map(day => `<div style="text-align:center;font-size:11px;color:var(--text-light);">${day}</div>`).join('') + `</div>`;
+
+  // 表示する週：今週(文脈用) ＋ 注文できる週
+  const rowOffsets = [-1, ...WEEK_OPTIONS.map(w => w.offset)];
+
+  const rows = rowOffsets.map(off => {
+    const wd = getWeekDates(off);
     const [y, m, d] = wd.isos[0].split('-').map(Number);
     const mon = new Date(y, m - 1, d);
-    const deadline = new Date(mon);
-    deadline.setDate(mon.getDate() - 5);
-    deadline.setHours(23, 59, 59, 999);
+    const deadline = new Date(mon); deadline.setDate(mon.getDate() - 5); deadline.setHours(23, 59, 59, 999);
     const dl = `${deadline.getMonth()+1}/${deadline.getDate()}`;
-    // 締め切りを過ぎているか
-    const isPast = now > deadline;
-    // 締め切り表示の文字と色
-    let deadlineText, deadlineColor;
-    if (isPast) {
-      deadlineText = `締切 ${dl}(水) 終了`;
-      deadlineColor = active ? 'rgba(255,255,255,0.75)' : 'var(--text-light)';
-    } else {
-      deadlineText = `締切 ${dl}(水)`;
-      deadlineColor = active ? 'rgba(255,255,255,0.85)' : 'var(--orange-accent)';
-    }
-    return `<button onclick="selectWeek(${w.offset})" style="
-      flex:1;min-width:0;background:${active ? 'var(--green-deep)' : 'var(--cream)'};
-      color:${active ? '#fff' : 'var(--text-mid)'};
-      border:1.5px solid ${active ? 'var(--green-deep)' : 'rgba(26,61,43,0.12)'};
-      border-radius:12px;padding:12px 6px;font-family:'Noto Sans JP',sans-serif;
-      cursor:pointer;line-height:1.5;text-align:center;">
-      <span style="font-size:11px;font-weight:900;">${wd.labels[0]}(月)〜${wd.labels[4]}(金)</span>
-      <br><span style="font-size:12px;font-weight:500;color:${deadlineColor};">${deadlineText}</span>
-    </button>`;
+    const isPastDeadline = now > deadline;
+    const isContext = off === -1;                 // 今週は文脈用（選べない）
+    const selectable = !isContext && !isPastDeadline;
+    const active = off === currentWeekOffset;
+
+    // 行の見た目
+    let rowBg = '#f3f3f3', rowBorder = '1.5px solid transparent', clickAttr = '', pointer = '';
+    if (active) { rowBg = 'var(--green-deep)'; }
+    else if (selectable) { rowBg = 'var(--cream)'; rowBorder = '1.5px solid rgba(26,61,43,0.14)'; clickAttr = `onclick="selectWeek(${off})"`; pointer = 'cursor:pointer;'; }
+
+    // 左ラベル（相対週 ＋ 締切/状態）
+    const relColor  = active ? '#fff' : (selectable ? 'var(--text-dark)' : 'var(--text-light)');
+    const note = isContext ? '今日の週' : (isPastDeadline ? '締切終了' : `締切${dl}`);
+    const noteColor = active ? 'rgba(255,255,255,0.8)' : (selectable ? 'var(--orange-accent)' : 'var(--text-light)');
+    const leftCol = `<div style="display:flex;flex-direction:column;justify-content:center;gap:1px;padding-right:2px;">
+      <span style="font-size:11.5px;font-weight:700;color:${relColor};line-height:1.2;">${relWeekLabel(off)}</span>
+      <span style="font-size:9.5px;font-weight:${selectable&&!active?'700':'500'};color:${noteColor};line-height:1.2;">${note}</span>
+    </div>`;
+
+    // 日セル（今日はオレンジ丸・休業日は取り消し線）
+    const cells = DAYS.map((day, i) => {
+      const iso = wd.isos[i];
+      const num = wd.labels[i].split('/')[1];
+      let inner;
+      if (iso === tIso) {
+        inner = `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:1px;">
+          <span style="font-size:8.5px;font-weight:700;color:var(--orange-accent);line-height:1;letter-spacing:0.02em;">本日</span>
+          <span style="display:inline-block;min-width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--orange-accent);color:#fff;font-weight:700;padding:0 2px;">${num}</span>
+        </span>`;
+      } else {
+        const closed = CLOSED_DATES.includes(iso);
+        const col = active ? (closed ? 'rgba(255,255,255,0.45)' : '#fff')
+                           : (closed ? 'rgba(26,61,43,0.28)' : (selectable ? 'var(--text-dark)' : 'var(--text-light)'));
+        inner = `<span style="color:${col};font-weight:${active?'700':'500'};${closed?'text-decoration:line-through;':''}">${num}</span>`;
+      }
+      return `<div style="text-align:center;padding:7px 0;font-size:12.5px;">${inner}</div>`;
+    }).join('');
+
+    return `<div ${clickAttr} style="display:grid;${GT}align-items:center;background:${rowBg};border:${rowBorder};border-radius:10px;padding:3px 8px;margin-bottom:6px;${pointer}">
+      ${leftCol}${cells}
+    </div>`;
   }).join('');
+
+  box.innerHTML = header + rows +
+    `<div style="margin-top:4px;font-size:11px;color:var(--text-light);line-height:1.6;">
+      <span style="display:inline-block;width:9px;height:9px;background:var(--orange-accent);border-radius:50%;vertical-align:middle;margin-right:5px;"></span>が今日。頼みたい週の帯を押すと選べます。
+    </div>`;
 }
   
 const selections = { 月: [], 火: [], 水: [], 木: [], 金: [] };
