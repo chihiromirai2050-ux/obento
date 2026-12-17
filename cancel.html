@@ -85,9 +85,12 @@
   .day-check.selected .box { background:var(--green-bright); border-color:var(--green-bright); }
   .day-check .box svg { width:13px; height:13px; opacity:0; }
   .day-check.selected .box svg { opacity:1; }
+  .day-check .dmain { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
   .day-check .dlabel { font-size:15px; font-weight:700; color:var(--text-dark); }
   .day-check .ddate { font-size:12px; color:var(--text-light); font-weight:500; margin-left:4px; }
-  .day-check .dstate { margin-left:auto; font-size:12px; color:var(--text-light); font-weight:500; }
+  .day-check .dmenu { font-size:12.5px; color:var(--green-mid); font-weight:500; line-height:1.45; }
+  .day-check .dmenu.none { color:var(--text-light); font-weight:400; }
+  .day-check .dstate { font-size:12px; color:var(--text-light); font-weight:500; flex-shrink:0; }
 
   .deadline-note { margin-top:14px; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.6; font-weight:500; }
   .deadline-note.ok { background:var(--green-pale); color:var(--green-deep); }
@@ -142,13 +145,6 @@
     border-radius:100px; font-family:'Noto Sans JP',sans-serif; font-size:14px; font-weight:700; cursor:pointer; }
   .confirm-back-btn:hover { background:var(--green-mid); color:#fff; }
 
-  .mo-loading, .mo-empty { font-size:13px; color:var(--text-light); padding:6px 2px; line-height:1.6; }
-  .mo-week { border:1.5px solid rgba(26,61,43,0.1); border-radius:10px; padding:10px 12px; margin-top:10px; background:var(--cream); }
-  .mo-week:first-child { margin-top:0; }
-  .mo-line { display:flex; gap:10px; align-items:baseline; padding:5px 0; border-bottom:1px dashed rgba(26,61,43,0.1); }
-  .mo-line:last-child { border-bottom:none; }
-  .mo-day { font-size:13px; font-weight:700; color:var(--green-deep); flex-shrink:0; min-width:74px; }
-  .mo-menu { font-size:13px; color:var(--text-dark); line-height:1.5; }
 </style>
 </head>
 <body>
@@ -184,12 +180,6 @@
       <div class="name-suggestions" id="name-suggestions"></div>
     </div>
     <div class="error-msg" id="name-error">リストから名前を選択してください</div>
-  </div>
-
-  <!-- あなたの現在の注文（名前を選ぶと表示）-->
-  <div class="card" id="my-orders-section" style="display:none;">
-    <div class="section-label"><span id="my-orders-name"></span> さんの現在の注文</div>
-    <div id="my-orders-body"></div>
   </div>
 
   <!-- 種別 -->
@@ -269,8 +259,8 @@ function nameInput(val) {
   const filtered = q ? NAMES.filter(n => n.includes(q)) : NAMES;
   showSuggestions(filtered, q);
   nameActiveIdx = -1;
-  if (!q) { document.getElementById('my-orders-section').style.display = 'none'; return; }
-  // キーボードで名前を打ち切った（リストと完全一致した）ときも本人の注文を表示
+  if (!q) { renderDays(); return; } // 名前を消したら注文表示もクリア
+  // キーボードで名前を打ち切った（リストと完全一致した）ときも注文内容を表示
   if (NAMES.includes(q)) loadMyOrders(q);
 }
 function showSuggestions(list, q) {
@@ -291,61 +281,30 @@ function selectName(name) {
   loadMyOrders(name); // 本人の注文を表示
 }
 
-// ── 本人の現在の注文を取得して表示 ──
+// ── 本人の注文データを取得（曜日の下に「その日の注文内容」を出すため）──
 let allOrdersCache = null; // 一度取得したら使い回す
 async function loadMyOrders(name) {
-  const section = document.getElementById('my-orders-section');
-  const body = document.getElementById('my-orders-body');
-  document.getElementById('my-orders-name').textContent = name;
-  section.style.display = '';
   if (allOrdersCache === null) {
-    body.innerHTML = '<div class="mo-loading">読み込み中…</div>';
     try {
       const url = GAS_URL + (GAS_URL.includes('?') ? '&' : '?') + '_=' + Date.now();
       const res = await fetch(url, { cache: 'no-store' });
       const json = await res.json();
       allOrdersCache = json.orders || [];
     } catch (e) {
-      body.innerHTML = '<div class="mo-empty">注文の読み込みに失敗しました。時間をおいて開き直してください。</div>';
-      return;
+      allOrdersCache = []; // 失敗しても曜日選択は通常どおり動く
     }
   }
-  renderMyOrders(name);
+  renderDays(); // 取得した注文内容を曜日の下に反映
 }
 
-// 対象の週（キャンセルで選べる範囲）の曜日ラベル集合。曜日チェックと同じ条件：
-// 今週〜これから3週のうち、過ぎていない・休業でない日だけ。
-function getSelectableDayLabels() {
-  const tIso = todayISO();
-  const set = new Set();
-  WEEK_OFFSETS.forEach(off => {
-    const w = getWeekDates(off);
-    w.isos.forEach((iso, i) => {
-      if (iso >= tIso && !CLOSED_DATES.includes(iso)) set.add(`${w.labels[i]}(${DAYS[i]})`);
-    });
-  });
-  return set;
-}
-
-function renderMyOrders(name) {
-  const body = document.getElementById('my-orders-body');
-  const mine = (allOrdersCache || []).filter(o => o.name === name);
-  const allowed = getSelectableDayLabels(); // 対象の週に出てくる曜日だけに絞る
-  const DOW = ['mon', 'tue', 'wed', 'thu', 'fri'];
-  let html = '';
-  mine.forEach(o => {
-    const parts = String(o.weekLabel || '').split('・');
-    const lines = [];
-    DOW.forEach((d, i) => {
-      const menu  = String(o[d] || '').trim();
-      const label = String(parts[i] || '').trim();
-      if (menu && allowed.has(label)) {
-        lines.push(`<div class="mo-line"><span class="mo-day">${escapeHtml_(label)}</span><span class="mo-menu">${escapeHtml_(menu)}</span></div>`);
-      }
-    });
-    if (lines.length) html += `<div class="mo-week">${lines.join('')}</div>`;
-  });
-  body.innerHTML = html || '<div class="mo-empty">この期間に取り消せる注文は見つかりませんでした。</div>';
+// 選択中の週について、本人が各曜日に注文したメニューを返す（月〜金のindex順）
+function getMyWeekMenus() {
+  const name = document.getElementById('name-select').value.trim();
+  if (!name || !allOrdersCache) return null;
+  const weekLabel = getWeekDates(weekOffset).weekLabel;
+  const o = allOrdersCache.find(x => x.name === name && x.weekLabel === weekLabel);
+  if (!o) return ['', '', '', '', ''];
+  return [o.mon, o.tue, o.wed, o.thu, o.fri].map(m => String(m || '').trim());
 }
 
 function escapeHtml_(s) {
@@ -450,6 +409,7 @@ function renderDays() {
   const w = getWeekDates(weekOffset);
   const grid = document.getElementById('day-grid');
   const tIso = todayISO();
+  const menus = getMyWeekMenus(); // 本人の注文（なければ null）
   grid.innerHTML = DAYS.map((day, i) => {
     const iso = w.isos[i];
     const dateLabel = `${w.labels[i]}(${day})`;
@@ -460,9 +420,22 @@ function renderDays() {
     let state = '';
     if (closed) state = '提供なし';
     else if (past) state = '受取済み';
+
+    // 選べる曜日には「その日の注文内容」を表示
+    let menuLine = '';
+    if (!disabled && menus) {
+      const menu = menus[i];
+      menuLine = menu
+        ? `<span class="dmenu">${escapeHtml_(menu)}</span>`
+        : `<span class="dmenu none">注文なし</span>`;
+    }
+
     return `<div class="day-check${sel ? ' selected' : ''}${disabled ? ' disabled' : ''}" ${disabled ? '' : `onclick="toggleDay('${dateLabel}')"`}>
       <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
-      <span class="dlabel">${day}曜<span class="ddate">${w.labels[i]}</span></span>
+      <div class="dmain">
+        <span class="dlabel">${day}曜<span class="ddate">${w.labels[i]}</span></span>
+        ${menuLine}
+      </div>
       <span class="dstate">${state}</span>
     </div>`;
   }).join('');
