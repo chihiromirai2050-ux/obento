@@ -100,8 +100,8 @@
   .error-msg { color:#e05252; font-size:12px; font-weight:600; margin-top:8px; display:none; }
   .error-msg.visible { display:block; }
 
-  .ack { display:flex; align-items:center; gap:11px; margin:0; padding:14px 16px;
-    border:2px solid rgba(26,61,43,0.14); border-radius:12px; background:var(--warm-white); cursor:pointer; transition:all 0.15s; }
+  .ack { display:flex; align-items:center; gap:11px; margin:11px 0 0; padding:13px 15px;
+    border:2px solid rgba(26,61,43,0.18); border-radius:10px; background:var(--warm-white); cursor:pointer; transition:all 0.15s; }
   .ack.checked { border-color:var(--green-bright); background:var(--green-pale); }
   .ack-box { width:24px; height:24px; border-radius:7px; border:2px solid rgba(26,61,43,0.25); background:#fff;
     display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -148,10 +148,6 @@
     <div class="notice-head">⚠️ これは「依頼」です</div>
     <p>ここから送ると、担当者に<b>「依頼」</b>が届きます。担当者が確認して対応します。</p>
     <div class="notice-strong">すぐに取り消し・変更されるわけではありません</div>
-  </div>
-
-  <!-- 確認チェック（注意書きの直下）-->
-  <div style="margin-bottom:24px;">
     <label class="ack" id="ack-label" onclick="toggleAck()">
       <span class="ack-box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
       <span class="ack-text">上記を確認しました</span>
