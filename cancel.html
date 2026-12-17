@@ -35,9 +35,14 @@
     box-shadow:var(--shadow-card); border:1px solid rgba(26,61,43,0.06); position:relative; }
   .section-label { font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--green-mid); margin-bottom:12px; }
 
-  .notice { background:var(--orange-light); border:1.5px solid rgba(224,122,47,0.4); border-radius:12px;
-    padding:14px 16px; font-size:13px; line-height:1.7; color:var(--text-dark); margin-bottom:22px; }
-  .notice b { color:var(--orange-accent); }
+  .notice { background:var(--orange-light); border:2px solid var(--orange-accent); border-radius:14px;
+    padding:18px 20px; margin-bottom:24px; box-shadow:0 3px 16px rgba(224,122,47,0.18); }
+  .notice-head { display:flex; align-items:center; gap:8px; font-family:'M PLUS Rounded 1c',sans-serif;
+    font-size:17px; font-weight:800; color:var(--orange-accent); margin-bottom:9px; }
+  .notice p { font-size:14px; line-height:1.8; color:var(--text-dark); margin:0; }
+  .notice b { color:var(--orange-accent); font-weight:700; }
+  .notice-strong { margin-top:11px; font-size:15px; font-weight:800; color:#b23b2e; background:#fff;
+    border:1.5px solid #f0bcb3; border-radius:9px; padding:10px 13px; line-height:1.6; text-align:center; }
 
   /* 氏名 */
   .name-select-wrap { position:relative; }
@@ -130,7 +135,9 @@
   <a href="ryuchan.bento.html" class="back-link">← 注文フォームに戻る</a>
 
   <div class="notice">
-    ここから送ると、担当者に<b>「依頼」</b>が届きます。<b>すぐに取り消し・変更されるわけではありません。</b>担当者が確認して対応します。
+    <div class="notice-head">⚠️ これは「依頼」です</div>
+    <p>ここから送ると、担当者に<b>「依頼」</b>が届きます。担当者が確認して対応します。</p>
+    <div class="notice-strong">すぐに取り消し・変更されるわけではありません</div>
   </div>
 
   <!-- 氏名 -->
