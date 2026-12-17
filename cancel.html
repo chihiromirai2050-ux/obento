@@ -551,6 +551,22 @@ function showSuccess(name, days, reason) {
 renderWeeks();
 renderDays();
 updateDeadlineNote();
+
+// 注文フォームの「変更」ボタンから来たとき：名前・対象週を引き継いで選択済みにする
+(function applyUrlParams() {
+  const params = new URLSearchParams(location.search);
+  const weekParam = params.get('week');
+  if (weekParam) {
+    for (const off of WEEK_OFFSETS) {
+      if (getWeekDates(off).weekLabel === weekParam) { selectWeek(off); break; }
+    }
+  }
+  const nameParam = params.get('name');
+  if (nameParam && NAMES.includes(nameParam)) {
+    document.getElementById('name-select').value = nameParam;
+    loadMyOrders(nameParam); // 本人の注文を各曜日に反映
+  }
+})();
 </script>
 </body>
 </html>
