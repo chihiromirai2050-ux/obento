@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>お弁当 キャンセル・変更の依頼</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=DM+Serif+Display:ital@0;1&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-deep:#1a3d2b; --green-mid:#2d6a4f; --green-bright:#52b788; --green-pale:#d8f3dc;
+    --cream:#faf7f2; --warm-white:#fffef9; --orange-accent:#e07a2f; --orange-light:#fdf0e3;
+    --text-dark:#1c1c1c; --text-mid:#4a4a4a; --text-light:#8a8a8a;
+    --shadow-card:0 4px 24px rgba(26,61,43,0.10),0 1px 4px rgba(26,61,43,0.06);
+    --shadow-hover:0 12px 40px rgba(26,61,43,0.18),0 2px 8px rgba(26,61,43,0.10);
+    --radius:18px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'Noto Sans JP',sans-serif; background:var(--cream); color:var(--text-dark); min-height:100vh; }
+
+  .header { background:var(--green-deep); position:relative; overflow:hidden; }
+  .header::before { content:''; position:absolute; top:-60px; right:-60px; width:260px; height:260px;
+    background:radial-gradient(circle,rgba(82,183,136,0.18) 0%,transparent 70%); pointer-events:none; }
+  .header-inner { max-width:780px; margin:0 auto; padding:30px 20px 26px; position:relative; z-index:1; }
+  .header-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(224,122,47,0.2);
+    border:1px solid rgba(224,122,47,0.4); color:#f3b07a; font-size:12px; font-weight:700; letter-spacing:0.1em;
+    padding:5px 14px; border-radius:100px; margin-bottom:14px; text-transform:uppercase; }
+  .header-title { font-family:'M PLUS Rounded 1c',sans-serif; font-size:clamp(24px,5vw,34px); color:#fff; line-height:1.2; margin-bottom:8px; font-weight:800; }
+  .header-sub { color:rgba(255,255,255,0.6); font-size:13px; line-height:1.7; }
+
+  .main { max-width:780px; margin:0 auto; padding:26px 16px 80px; }
+  .back-link { display:inline-flex; align-items:center; gap:6px; color:var(--green-mid); font-size:13px; font-weight:700; text-decoration:none; margin-bottom:18px; }
+  .back-link:hover { color:var(--green-deep); }
+
+  .card { background:var(--warm-white); border-radius:var(--radius); padding:22px 20px; margin-bottom:22px;
+    box-shadow:var(--shadow-card); border:1px solid rgba(26,61,43,0.06); position:relative; }
+  .section-label { font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--green-mid); margin-bottom:12px; }
+
+  .notice { background:var(--orange-light); border:1.5px solid rgba(224,122,47,0.4); border-radius:12px;
+    padding:14px 16px; font-size:13px; line-height:1.7; color:var(--text-dark); margin-bottom:22px; }
+  .notice b { color:var(--orange-accent); }
+
+  /* 氏名 */
+  .name-select-wrap { position:relative; }
+  .name-input { width:100%; padding:14px 18px; font-family:'Noto Sans JP',sans-serif; font-size:15px; font-weight:500;
+    color:var(--text-dark); background:var(--cream); border:2px solid rgba(26,61,43,0.12); border-radius:12px; outline:none;
+    transition:border-color 0.2s,box-shadow 0.2s; }
+  .name-input:focus { border-color:var(--green-bright); box-shadow:0 0 0 4px rgba(82,183,136,0.15); }
+  .name-input.error-field { border-color:#e05252; }
+  .name-suggestions { position:absolute; top:calc(100% + 4px); left:0; right:0; background:#fff;
+    border:2px solid var(--green-bright); border-radius:12px; box-shadow:var(--shadow-hover); z-index:100; overflow:hidden; display:none; max-height:260px; overflow-y:auto; }
+  .name-suggestions.active { display:block; }
+  .name-suggestion-item { padding:12px 18px; font-size:14px; font-weight:500; color:var(--text-dark); cursor:pointer;
+    border-bottom:1px solid rgba(26,61,43,0.05); }
+  .name-suggestion-item:last-child { border-bottom:none; }
+  .name-suggestion-item:hover, .name-suggestion-item.active-item { background:var(--green-pale); color:var(--green-deep); }
+  .name-suggestion-item mark { background:none; color:var(--green-mid); font-weight:900; }
+
+  /* トグル（種別） */
+  .toggle-row { display:flex; gap:10px; }
+  .toggle-btn { flex:1; padding:14px 10px; border-radius:12px; border:2px solid rgba(26,61,43,0.12); background:var(--cream);
+    font-family:'Noto Sans JP',sans-serif; font-size:14px; font-weight:700; color:var(--text-mid); cursor:pointer; transition:all 0.15s; line-height:1.4; }
+  .toggle-btn .sub { display:block; font-size:11px; font-weight:500; color:var(--text-light); margin-top:3px; }
+  .toggle-btn.active { background:var(--green-deep); border-color:var(--green-deep); color:#fff; }
+  .toggle-btn.active .sub { color:rgba(255,255,255,0.7); }
+
+  /* 週タブ */
+  .week-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+  .week-tab { padding:9px 14px; border-radius:100px; border:1.5px solid rgba(26,61,43,0.12); background:var(--cream);
+    font-family:'Noto Sans JP',sans-serif; font-size:12px; font-weight:700; color:var(--text-mid); cursor:pointer; white-space:nowrap; }
+  .week-tab.active { background:var(--green-deep); border-color:var(--green-deep); color:#fff; }
+
+  /* 曜日チェック */
+  .day-grid { display:flex; flex-direction:column; gap:10px; }
+  .day-check { display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:12px;
+    border:2px solid rgba(26,61,43,0.12); background:var(--cream); cursor:pointer; transition:all 0.15s; }
+  .day-check.selected { border-color:var(--green-bright); background:var(--green-pale); }
+  .day-check.disabled { opacity:0.5; pointer-events:none; background:#f3f3f3; }
+  .day-check .box { width:24px; height:24px; border-radius:7px; border:2px solid rgba(26,61,43,0.2); background:#fff;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .day-check.selected .box { background:var(--green-bright); border-color:var(--green-bright); }
+  .day-check .box svg { width:13px; height:13px; opacity:0; }
+  .day-check.selected .box svg { opacity:1; }
+  .day-check .dlabel { font-size:15px; font-weight:700; color:var(--text-dark); }
+  .day-check .ddate { font-size:12px; color:var(--text-light); font-weight:500; margin-left:4px; }
+  .day-check .dstate { margin-left:auto; font-size:12px; color:var(--text-light); font-weight:500; }
+
+  .deadline-note { margin-top:14px; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.6; font-weight:500; }
+  .deadline-note.ok { background:var(--green-pale); color:var(--green-deep); }
+  .deadline-note.warn { background:#fde8e4; color:#b23b2e; border:1px solid #f0bcb3; }
+
+  textarea.reason { width:100%; box-sizing:border-box; border-radius:12px; border:2px solid rgba(26,61,43,0.12);
+    padding:12px 14px; font-family:'Noto Sans JP',sans-serif; font-size:14px; resize:vertical; color:var(--text-dark); background:var(--cream); outline:none; }
+  textarea.reason:focus { border-color:var(--green-bright); box-shadow:0 0 0 4px rgba(82,183,136,0.12); }
+
+  .error-msg { color:#e05252; font-size:12px; font-weight:600; margin-top:8px; display:none; }
+  .error-msg.visible { display:block; }
+
+  .submit-btn { width:100%; padding:18px; background:var(--orange-accent); color:#fff; font-family:'Noto Sans JP',sans-serif;
+    font-size:16px; font-weight:700; border:none; border-radius:var(--radius); cursor:pointer; letter-spacing:0.04em;
+    transition:transform 0.15s,box-shadow 0.2s; box-shadow:0 6px 24px rgba(224,122,47,0.35); margin-top:6px; }
+  .submit-btn:hover { transform:translateY(-2px); box-shadow:0 10px 32px rgba(224,122,47,0.45); }
+  .submit-btn:active { transform:translateY(0); }
+
+  .success-screen { display:none; text-align:center; padding:60px 20px; }
+  .success-screen.visible { display:block; }
+  .success-icon { font-size:66px; margin-bottom:18px; animation:pop 0.5s cubic-bezier(.34,1.4,.64,1); }
+  @keyframes pop { from { transform:scale(0.4); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .success-title { font-family:'M PLUS Rounded 1c',sans-serif; font-size:26px; font-weight:800; color:var(--green-deep); margin-bottom:10px; }
+  .success-sub { color:var(--text-mid); font-size:14px; line-height:1.8; }
+  .success-detail { margin:22px auto 0; background:var(--green-pale); border-radius:var(--radius); padding:18px 20px; text-align:left; max-width:460px; }
+  .success-detail-row { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:5px 0; border-bottom:1px solid rgba(26,61,43,0.08); }
+  .success-detail-row:last-child { border-bottom:none; }
+  .success-detail-key { color:var(--green-mid); font-weight:700; flex-shrink:0; }
+  .reset-btn { margin-top:22px; padding:12px 32px; background:transparent; border:2px solid var(--green-mid); color:var(--green-mid);
+    font-family:'Noto Sans JP',sans-serif; font-size:14px; font-weight:700; border-radius:100px; cursor:pointer; text-decoration:none; display:inline-block; }
+  .reset-btn:hover { background:var(--green-mid); color:#fff; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-badge">Cancel / Change</div>
+    <h1 class="header-title">キャンセル・変更の依頼</h1>
+    <p class="header-sub">注文済みのお弁当をキャンセル・変更したいときはここから依頼してください。</p>
+  </div>
+</header>
+
+<main class="main" id="form-area">
+  <a href="ryuchan.bento.html" class="back-link">← 注文フォームに戻る</a>
+
+  <div class="notice">
+    ここから送ると、担当者に<b>「依頼」</b>が届きます。<b>すぐに取り消し・変更されるわけではありません。</b>担当者が確認して対応します。
+  </div>
+
+  <!-- 氏名 -->
+  <div class="card">
+    <div class="section-label">お名前 *</div>
+    <div class="name-select-wrap">
+      <input type="text" class="name-input" id="name-select" placeholder="名前を入力または選択…" autocomplete="off"
+        oninput="nameInput(this.value)" onfocus="nameInput(this.value)" onblur="setTimeout(()=>closeSuggestions(),150)" onkeydown="nameKeydown(event)">
+      <div class="name-suggestions" id="name-suggestions"></div>
+    </div>
+    <div class="error-msg" id="name-error">リストから名前を選択してください</div>
+  </div>
+
+  <!-- 種別 -->
+  <div class="card">
+    <div class="section-label">依頼の種類 *</div>
+    <div class="toggle-row">
+      <button type="button" class="toggle-btn active" id="kind-cancel" onclick="pickKind('キャンセル')">キャンセル<span class="sub">この日の注文を取り消す</span></button>
+      <button type="button" class="toggle-btn" id="kind-change" onclick="pickKind('変更')">変更<span class="sub">メニューなどを変えたい</span></button>
+    </div>
+  </div>
+
+  <!-- 週・曜日 -->
+  <div class="card">
+    <div class="section-label">対象の週 *</div>
+    <div class="week-tabs" id="week-tabs"></div>
+    <div style="margin-top:18px;" class="section-label">対象の曜日 *（複数OK）</div>
+    <div class="day-grid" id="day-grid"></div>
+    <div class="deadline-note ok" id="deadline-note"></div>
+    <div class="error-msg" id="day-error">取り消す曜日を1つ以上選んでください</div>
+  </div>
+
+  <!-- 理由 -->
+  <div class="card">
+    <div class="section-label"><span id="reason-label">理由・メモ</span><span id="reason-req" style="color:var(--orange-accent);"> *</span></div>
+    <textarea class="reason" id="reason" rows="3" placeholder="例）その日は外出のため／木曜を大盛に変えたい　など"></textarea>
+    <div class="error-msg" id="reason-error">内容を入力してください</div>
+  </div>
+
+  <button class="submit-btn" id="submit-btn" onclick="submitRequest()">依頼を送信する →</button>
+</main>
+
+<!-- SUCCESS -->
+<div class="main success-screen" id="success-screen">
+  <div class="success-icon">📨</div>
+  <h2 class="success-title">依頼を受け付けました</h2>
+  <p class="success-sub">担当者が確認して対応します。<br>取り消し・変更が確定したわけではありませんので、ご注意ください。</p>
+  <div class="success-detail" id="success-detail"></div>
+  <a href="ryuchan.bento.html" class="reset-btn">注文フォームに戻る</a>
+</div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwxc04eQzWcoWH1dzv-u40fGfY7vfGETM1WHO13O6nZlVFjOW5a3TJmZMTzCLUvwLhK/exec';
+
+// 休業日（注文フォームと同じ内容にしておく）
+const CLOSED_DATES = [
+  '2026-04-03','2026-05-01','2026-06-01','2026-07-24','2026-08-13','2026-08-14',
+  '2026-09-22','2026-10-12','2026-11-03','2026-11-23','2026-12-30','2026-12-31',
+  '2027-01-01','2027-01-04','2027-01-05','2027-01-06','2027-01-07',
+  '2027-02-11','2027-02-23','2027-04-29','2027-05-04',
+];
+
+// 名前リスト（注文フォームと同じ）
+const NAMES = [
+  '社長','小野塚','黒田','白石','長谷川','澤田','萬石','みちる','荒木',
+  '若栗','岩崎','中村叶','中川','原田','杉木','野尻','森山','久保','木下',
+  '古滝','若菜','ちひろ','妙','鈴木','笹川','西山','深田',
+  '石川','佐瀬','太田','谷口','大橋','大河原','岡部','柴野',
+];
+
+const DAYS = ['月', '火', '水', '木', '金'];
+
+// ── 氏名オートコンプリート ──
+let nameActiveIdx = -1;
+function nameInput(val) {
+  const q = val.trim();
+  const filtered = q ? NAMES.filter(n => n.includes(q)) : NAMES;
+  showSuggestions(filtered, q);
+  nameActiveIdx = -1;
+}
+function showSuggestions(list, q) {
+  const box = document.getElementById('name-suggestions');
+  if (!list.length) { box.classList.remove('active'); return; }
+  box.innerHTML = list.map(n => {
+    const highlighted = q ? n.replace(new RegExp(q, 'g'), `<mark>${q}</mark>`) : n;
+    return `<div class="name-suggestion-item" data-name="${n}" onmousedown="selectName('${n}')">${highlighted}</div>`;
+  }).join('');
+  box.classList.add('active');
+}
+function selectName(name) {
+  const input = document.getElementById('name-select');
+  input.value = name;
+  closeSuggestions();
+  input.classList.remove('error-field');
+  document.getElementById('name-error').classList.remove('visible');
+}
+function closeSuggestions() {
+  document.getElementById('name-suggestions').classList.remove('active');
+  nameActiveIdx = -1;
+}
+function nameKeydown(e) {
+  const box = document.getElementById('name-suggestions');
+  const items = box.querySelectorAll('.name-suggestion-item');
+  if (!items.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); nameActiveIdx = Math.min(nameActiveIdx + 1, items.length - 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); nameActiveIdx = Math.max(nameActiveIdx - 1, 0); }
+  else if (e.key === 'Enter' && nameActiveIdx >= 0) { e.preventDefault(); selectName(items[nameActiveIdx].dataset.name); return; }
+  else if (e.key === 'Escape') { closeSuggestions(); return; }
+  else { return; }
+  items.forEach((el, i) => el.classList.toggle('active-item', i === nameActiveIdx));
+  items[nameActiveIdx]?.scrollIntoView({ block: 'nearest' });
+}
+
+// ── 週の計算（注文フォームと同じ）──
+function getBaseMonday() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dow = today.getDay();
+  const thisMon = new Date(today);
+  const diffToMon = (dow === 0) ? -6 : (1 - dow);
+  thisMon.setDate(today.getDate() + diffToMon);
+  thisMon.setHours(0, 0, 0, 0);
+  const deliveryTue = new Date(thisMon);
+  deliveryTue.setDate(thisMon.getDate() + 8);
+  const base = new Date(thisMon);
+  base.setDate(thisMon.getDate() + (today > deliveryTue ? 14 : 7));
+  return base;
+}
+function getWeekDates(offset) {
+  const mon0 = getBaseMonday();
+  mon0.setDate(mon0.getDate() + offset * 7);
+  const mk = n => { const d = new Date(mon0); d.setDate(mon0.getDate() + n); return d; };
+  const ds = [mk(0), mk(1), mk(2), mk(3), mk(4)];
+  const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
+  const fmtISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return {
+    labels: ds.map(fmt),
+    isos:   ds.map(fmtISO),
+    weekLabel: `${fmt(ds[0])}(月)・${fmt(ds[1])}(火)・${fmt(ds[2])}(水)・${fmt(ds[3])}(木)・${fmt(ds[4])}(金)`,
+  };
+}
+
+// 選べる週：今週(-1)・これから3週(0・1・2)
+const WEEK_OFFSETS = [-1, 0, 1, 2];
+let kind = 'キャンセル';
+let weekOffset = 0;
+let selectedDays = {}; // { 'M/D(曜)': true }
+
+function todayISO() {
+  const d = new Date(); d.setHours(0,0,0,0);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function pickKind(k) {
+  kind = k;
+  document.getElementById('kind-cancel').classList.toggle('active', k === 'キャンセル');
+  document.getElementById('kind-change').classList.toggle('active', k === '変更');
+  // 変更のときは理由を必須に
+  document.getElementById('reason-req').style.display = (k === '変更') ? '' : 'none';
+  document.getElementById('reason-label').textContent = (k === '変更') ? '変更したい内容' : '理由・メモ（任意）';
+  document.getElementById('reason').placeholder = (k === '変更')
+    ? '例）木曜を「しゃけ 白ごはん大盛」に変えたい'
+    : '例）その日は外出のため（任意）';
+}
+
+function renderWeeks() {
+  const box = document.getElementById('week-tabs');
+  box.innerHTML = WEEK_OFFSETS.map(off => {
+    const w = getWeekDates(off);
+    const active = off === weekOffset;
+    const label = `${w.labels[0]}(月)〜${w.labels[4]}(金)`;
+    return `<button type="button" class="week-tab${active ? ' active' : ''}" onclick="selectWeek(${off})">${label}</button>`;
+  }).join('');
+}
+
+function selectWeek(off) {
+  weekOffset = off;
+  selectedDays = {};
+  renderWeeks();
+  renderDays();
+  updateDeadlineNote();
+  document.getElementById('day-error').classList.remove('visible');
+}
+
+function renderDays() {
+  const w = getWeekDates(weekOffset);
+  const grid = document.getElementById('day-grid');
+  const tIso = todayISO();
+  grid.innerHTML = DAYS.map((day, i) => {
+    const iso = w.isos[i];
+    const dateLabel = `${w.labels[i]}(${day})`;
+    const closed = CLOSED_DATES.includes(iso);
+    const past = iso < tIso;
+    const disabled = closed || past;
+    const sel = !!selectedDays[dateLabel];
+    let state = '';
+    if (closed) state = '提供なし';
+    else if (past) state = '受取済み';
+    return `<div class="day-check${sel ? ' selected' : ''}${disabled ? ' disabled' : ''}" ${disabled ? '' : `onclick="toggleDay('${dateLabel}')"`}>
+      <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <span class="dlabel">${day}曜<span class="ddate">${w.labels[i]}</span></span>
+      <span class="dstate">${state}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleDay(label) {
+  if (selectedDays[label]) delete selectedDays[label];
+  else selectedDays[label] = true;
+  renderDays();
+  document.getElementById('day-error').classList.remove('visible');
+}
+
+function updateDeadlineNote() {
+  const note = document.getElementById('deadline-note');
+  const w = getWeekDates(weekOffset);
+  const [y, m, d] = w.isos[0].split('-').map(Number);
+  const mon = new Date(y, m - 1, d);
+  const deadline = new Date(mon); deadline.setDate(mon.getDate() - 5); deadline.setHours(23, 59, 59, 999);
+  const dl = `${deadline.getMonth()+1}/${deadline.getDate()}`;
+  const now = new Date();
+  if (now > deadline) {
+    note.className = 'deadline-note warn';
+    note.innerHTML = `⚠️ この週は締め切り（${dl}(水)）を過ぎています。すでにお店へ発注済みのため、<b>取り消せない場合があります</b>。それでも依頼する場合は送信してください。`;
+  } else {
+    note.className = 'deadline-note ok';
+    note.innerHTML = `✓ まだ締め切り前です（締め切り：${dl}(水)）。取り消せます。`;
+  }
+}
+
+function submitRequest() {
+  let valid = true;
+  // 氏名
+  const nameEl = document.getElementById('name-select');
+  const name = nameEl.value.trim();
+  if (!name || !NAMES.includes(name)) {
+    nameEl.classList.add('error-field');
+    document.getElementById('name-error').classList.add('visible');
+    valid = false;
+  } else {
+    nameEl.classList.remove('error-field');
+    document.getElementById('name-error').classList.remove('visible');
+  }
+  // 曜日
+  const days = Object.keys(selectedDays);
+  if (days.length === 0) {
+    document.getElementById('day-error').classList.add('visible');
+    valid = false;
+  }
+  // 理由（変更は必須）
+  const reason = document.getElementById('reason').value.trim();
+  if (kind === '変更' && !reason) {
+    document.getElementById('reason-error').classList.add('visible');
+    valid = false;
+  } else {
+    document.getElementById('reason-error').classList.remove('visible');
+  }
+  if (!valid) {
+    document.querySelector('.error-msg.visible')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  // 二重送信防止
+  const btn = document.getElementById('submit-btn');
+  if (btn.dataset.sending === '1') return;
+  btn.dataset.sending = '1';
+  btn.style.opacity = '0.6';
+  btn.style.pointerEvents = 'none';
+  btn.textContent = '送信中…';
+
+  const weekLabel = getWeekDates(weekOffset).weekLabel;
+  const payload = { type: 'cancelRequest', kind, name, weekLabel, days, reason };
+
+  let finished = false;
+  const finish = () => { if (finished) return; finished = true; showSuccess(name, days, reason); };
+  try {
+    fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) }).then(finish).catch(finish);
+  } catch (e) { finish(); }
+  setTimeout(finish, 2500); // 保険（CORSで応答が読めなくても画面は進める）
+}
+
+function showSuccess(name, days, reason) {
+  document.getElementById('form-area').style.display = 'none';
+  const detail = document.getElementById('success-detail');
+  detail.innerHTML = `
+    <div class="success-detail-row"><span class="success-detail-key">お名前</span><span>${name}</span></div>
+    <div class="success-detail-row"><span class="success-detail-key">種類</span><span>${kind}</span></div>
+    <div class="success-detail-row"><span class="success-detail-key">対象日</span><span>${days.join('・')}</span></div>
+    ${reason ? `<div class="success-detail-row"><span class="success-detail-key">内容</span><span style="text-align:right;">${reason}</span></div>` : ''}`;
+  document.getElementById('success-screen').classList.add('visible');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── 初期化 ──
+// 最初の週は、取り消せる日（今日以降・提供あり）が1つでもある一番近い週にする
+(function setInitialWeek() {
+  const tIso = todayISO();
+  for (const off of WEEK_OFFSETS) {
+    const w = getWeekDates(off);
+    const hasSelectable = w.isos.some(iso => iso >= tIso && !CLOSED_DATES.includes(iso));
+    if (hasSelectable) { weekOffset = off; break; }
+  }
+})();
+pickKind('キャンセル');
+renderWeeks();
+renderDays();
+updateDeadlineNote();
+</script>
+</body>
+</html>
