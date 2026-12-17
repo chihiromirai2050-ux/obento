@@ -1073,7 +1073,7 @@ function renderWeekTabs() {
 
   const sel = getWeekDates(currentWeekOffset);
   const di  = deadlineInfo(currentWeekOffset);
-  const summaryDl = di.passed ? '締切終了' : `締切 ${di.text}(水)`;
+  const summaryDl = di.passed ? '締切後（遅れて受付中）' : `締切 ${di.text}(水)`;
 
   // 折りたたみバー（常に表示）
   const bar = `<div onclick="toggleWeekPicker()" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--cream);border:1.5px solid rgba(26,61,43,0.14);border-radius:12px;padding:12px 14px;cursor:pointer;">
@@ -1111,7 +1111,7 @@ function renderWeekTabs() {
     const inMonth = d.getMonth() === calM;
     const wd = d.getDay();
     const off = offsetForDate(d);
-    const selectable = off !== null && !deadlineInfo(off).passed;
+    const selectable = off !== null; // 締切後も「遅れて受付」で選べる
     const selected = off !== null && off === currentWeekOffset;
     const closed = CLOSED_DATES.includes(iso);
     const isToday = iso === todayIso;
@@ -1609,7 +1609,7 @@ function handleSubmit() {
   wDeadline.setDate(wMon.getDate() - 5);
   wDeadline.setHours(23, 59, 59, 999);
   if (now > wDeadline) {
-    const ok = confirm(`「${dates[0]}(月)〜${dates[4]}(金)」の週は、締め切り（${wDeadline.getMonth()+1}/${wDeadline.getDate()}）を過ぎています。\nこの週で注文しますか？`);
+    const ok = confirm(`「${dates[0]}(月)〜${dates[4]}(金)」の週への注文です。\nこの週は締め切り（${wDeadline.getMonth()+1}/${wDeadline.getDate()}）を過ぎていますが、遅れてのご注文も受け付けています。\nこの週で注文してよろしいですか？`);
     if (!ok) return;
   }
 
