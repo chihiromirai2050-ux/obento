@@ -620,8 +620,8 @@
   }
   .fade-in { animation: fadeIn 0.4s ease both; }
   .order-cell-link { text-decoration: none; cursor: pointer; }
-  .order-cell-link .otag { transition: background 0.12s, color 0.12s; }
-  .order-cell-link:hover .otag { background: var(--green-bright); color: #fff; }
+  .order-cell-link .otag { transition: background 0.12s, color 0.12s, border-color 0.12s; }
+  .order-cell-link:hover .otag { background: var(--green-bright); border-color: var(--green-bright); color: #fff; }
 </style>
 </head>
 <body>
@@ -1849,18 +1849,21 @@ function renderOrdersTable() {
     return dt < today0;
   };
 
-  // 提供なし→「提供なし」、注文あり→緑タグ（変更できる日はクリックで変更ページへ）、なし→「—」
+  // 提供なし→「提供なし」、過ぎた日→通常の緑タグ（押せない）、
+  // 変更できる日→ボタン風（枠つき＋えんぴつ）でクリック可、注文なし→「—」
+  const pencilSvg = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>`;
   const cell = (v, isClosed, name, dayChar, md) => {
     if (isClosed) return `<span style="color:var(--text-light);font-weight:500;">提供なし</span>`;
     if (!(v && String(v).trim())) return `<span style="color:var(--text-light);">—</span>`;
-    const tag = `<span class="otag" style="display:inline-block;background:var(--green-pale);border-radius:6px;padding:4px 10px;font-weight:500;color:var(--green-deep);white-space:nowrap;">${v}</span>`;
-    if (isPastMD(md)) return tag; // 過ぎた日はリンクにしない
-    return `<a class="order-cell-link" href="cancel.html?name=${encodeURIComponent(name || '')}&week=${encodeURIComponent(ordersActiveWeek || '')}&day=${encodeURIComponent(dayChar)}" title="${dayChar}曜の注文を変更">${tag}</a>`;
+    if (isPastMD(md)) {
+      return `<span style="display:inline-block;background:var(--green-pale);border-radius:6px;padding:4px 10px;font-weight:500;color:var(--green-deep);white-space:nowrap;">${v}</span>`;
+    }
+    return `<a class="order-cell-link" href="cancel.html?name=${encodeURIComponent(name || '')}&week=${encodeURIComponent(ordersActiveWeek || '')}&day=${encodeURIComponent(dayChar)}" title="${dayChar}曜の注文を変更"><span class="otag" style="display:inline-flex;align-items:center;gap:5px;background:#fff;border:1.5px solid var(--green-bright);border-radius:8px;padding:4px 10px;font-weight:500;color:#1a7050;white-space:nowrap;">${v}${pencilSvg}</span></a>`;
   };
 
   wrap.innerHTML = tabs + `
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-      <table style="border-collapse:separate;border-spacing:0;width:100%;min-width:840px;font-size:12px;">
+      <table style="border-collapse:separate;border-spacing:0;width:100%;min-width:780px;font-size:12px;">
         <thead>
           <tr style="color:#fff;">
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);position:sticky;left:0;z-index:2;">氏名</th>
@@ -1870,7 +1873,6 @@ function renderOrdersTable() {
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);">水曜</th>
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);">木曜</th>
             <th style="padding:10px 12px;text-align:left;font-weight:700;white-space:nowrap;background:var(--green-deep);">金曜</th>
-            <th style="padding:10px 12px;text-align:center;font-weight:700;white-space:nowrap;background:var(--green-deep);">変更</th>
           </tr>
         </thead>
         <tbody>
@@ -1885,7 +1887,6 @@ function renderOrdersTable() {
               <td style="padding:10px 12px;background:${bg};">${cell(o.wed, closedWed, o.name, '水', wk.水)}</td>
               <td style="padding:10px 12px;background:${bg};">${cell(o.thu, closedThu, o.name, '木', wk.木)}</td>
               <td style="padding:10px 12px;background:${bg};">${cell(o.fri, closedFri, o.name, '金', wk.金)}</td>
-              <td style="padding:10px 12px;background:${bg};text-align:center;"><a href="cancel.html?name=${encodeURIComponent(o.name || '')}&week=${encodeURIComponent(ordersActiveWeek || '')}" style="display:inline-block;background:var(--orange-accent);color:#fff;border-radius:100px;padding:6px 16px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;">変更</a></td>
             </tr>`;
           }).join('')}
         </tbody>
