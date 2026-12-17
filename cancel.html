@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>お弁当 キャンセル・変更の依頼</title>
+<title>お弁当 変更の依頼</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=DM+Serif+Display:ital@0;1&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -154,9 +154,9 @@
 
 <header class="header">
   <div class="header-inner">
-    <div class="header-badge">Cancel / Change</div>
-    <h1 class="header-title">キャンセル・変更の依頼</h1>
-    <p class="header-sub">注文済みのお弁当をキャンセル・変更したいときはここから依頼してください。</p>
+    <div class="header-badge">Change</div>
+    <h1 class="header-title">注文の変更依頼</h1>
+    <p class="header-sub">注文済みのお弁当を変更したいときは、ここから依頼してください。</p>
   </div>
 </header>
 
@@ -166,7 +166,7 @@
   <div class="notice">
     <div class="notice-head">📩 これは「依頼」です</div>
     <p>ここから送ると<b>【管理部】</b>に届きます。内容を確認して対応します。</p>
-    <div class="notice-strong">タイミングによっては、キャンセル・変更できないこともあります</div>
+    <div class="notice-strong">タイミングによっては、変更できないこともあります</div>
     <label class="ack" id="ack-label" onclick="toggleAck()">
       <span class="ack-box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
       <span class="ack-text">上記を確認しました</span>
@@ -186,30 +186,21 @@
     <div class="error-msg" id="name-error">リストから名前を選択してください</div>
   </div>
 
-  <!-- 種別 -->
-  <div class="card">
-    <div class="section-label">依頼の種類 *</div>
-    <div class="toggle-row">
-      <button type="button" class="toggle-btn active" id="kind-cancel" onclick="pickKind('キャンセル')">キャンセル<span class="sub">この日の注文を取り消す</span></button>
-      <button type="button" class="toggle-btn" id="kind-change" onclick="pickKind('変更')">変更<span class="sub">メニューなどを変えたい</span></button>
-    </div>
-  </div>
-
   <!-- 週・曜日 -->
   <div class="card">
     <div class="section-label">対象の週 *</div>
     <div class="week-tabs" id="week-tabs"></div>
-    <div style="margin-top:18px;" class="section-label">対象の曜日 *（複数OK）</div>
+    <div style="margin-top:18px;" class="section-label">変更したい曜日 *（複数OK）</div>
     <div class="day-grid" id="day-grid"></div>
     <div class="deadline-note ok" id="deadline-note"></div>
-    <div class="error-msg" id="day-error">取り消す曜日を1つ以上選んでください</div>
+    <div class="error-msg" id="day-error">変更したい曜日を1つ以上選んでください</div>
   </div>
 
-  <!-- 理由 -->
+  <!-- 変更したい内容 -->
   <div class="card">
-    <div class="section-label"><span id="reason-label">理由・メモ</span><span id="reason-req" style="color:var(--orange-accent);"> *</span></div>
-    <textarea class="reason" id="reason" rows="3" placeholder="例）その日は外出のため／木曜を大盛に変えたい　など"></textarea>
-    <div class="error-msg" id="reason-error">内容を入力してください</div>
+    <div class="section-label">変更したい内容 <span style="color:var(--orange-accent);">*</span></div>
+    <textarea class="reason" id="reason" rows="3" placeholder="例）木曜を「しゃけ 白ごはん大盛」に変えたい"></textarea>
+    <div class="error-msg" id="reason-error">変更したい内容を入力してください</div>
   </div>
 
   <button class="submit-btn" id="submit-btn" onclick="submitRequest()">依頼を送信する →</button>
@@ -230,7 +221,7 @@
 <div class="main success-screen" id="success-screen">
   <div class="success-icon">📨</div>
   <h2 class="success-title">依頼を受け付けました</h2>
-  <p class="success-sub">【管理部】で確認して対応します。<br>タイミングによっては、キャンセル・変更できないこともあります。</p>
+  <p class="success-sub">【管理部】で確認して対応します。<br>タイミングによっては、変更できないこともあります。</p>
   <div class="success-detail" id="success-detail"></div>
   <a href="ryuchan.bento.html" class="reset-btn">注文フォームに戻る</a>
 </div>
@@ -362,7 +353,7 @@ function getWeekDates(offset) {
 
 // 選べる週：今週(-1)・これから3週(0・1・2)
 const WEEK_OFFSETS = [-1, 0, 1, 2];
-let kind = 'キャンセル';
+const kind = '変更'; // このフォームは「変更」専用
 let weekOffset = 0;
 let selectedDays = {}; // { 'M/D(曜)': true }
 let acked = false;     // 「確認しました」チェック
@@ -370,18 +361,6 @@ let acked = false;     // 「確認しました」チェック
 function todayISO() {
   const d = new Date(); d.setHours(0,0,0,0);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
-
-function pickKind(k) {
-  kind = k;
-  document.getElementById('kind-cancel').classList.toggle('active', k === 'キャンセル');
-  document.getElementById('kind-change').classList.toggle('active', k === '変更');
-  // 変更のときは理由を必須に
-  document.getElementById('reason-req').style.display = (k === '変更') ? '' : 'none';
-  document.getElementById('reason-label').textContent = (k === '変更') ? '変更したい内容' : '理由・メモ（任意）';
-  document.getElementById('reason').placeholder = (k === '変更')
-    ? '例）木曜を「しゃけ 白ごはん大盛」に変えたい'
-    : '例）その日は外出のため（任意）';
 }
 
 function toggleAck() {
@@ -462,10 +441,10 @@ function updateDeadlineNote() {
   const now = new Date();
   if (now > deadline) {
     note.className = 'deadline-note warn';
-    note.innerHTML = `⚠️ この週は締め切り（${dl}(水)）を過ぎています。すでにお店へ発注済みのため、<b>取り消せない場合があります</b>。それでも依頼する場合は送信してください。`;
+    note.innerHTML = `⚠️ この週は締め切り（${dl}(水)）を過ぎています。すでにお店へ発注済みのため、<b>変更できない場合があります</b>。それでも依頼する場合は送信してください。`;
   } else {
     note.className = 'deadline-note ok';
-    note.innerHTML = `✓ まだ締め切り前です（締め切り：${dl}(水)）。取り消せます。`;
+    note.innerHTML = `✓ まだ締め切り前です（締め切り：${dl}(水)）。変更できます。`;
   }
 }
 
@@ -488,9 +467,9 @@ function submitRequest() {
     document.getElementById('day-error').classList.add('visible');
     valid = false;
   }
-  // 理由（変更は必須）
+  // 変更したい内容（必須）
   const reason = document.getElementById('reason').value.trim();
-  if (kind === '変更' && !reason) {
+  if (!reason) {
     document.getElementById('reason-error').classList.add('visible');
     valid = false;
   } else {
@@ -547,9 +526,8 @@ function confirmAndSend() {
 function buildDetailHTML_(name, days, reason) {
   return `
     <div class="success-detail-row"><span class="success-detail-key">お名前</span><span>${name}</span></div>
-    <div class="success-detail-row"><span class="success-detail-key">種類</span><span>${kind}</span></div>
-    <div class="success-detail-row"><span class="success-detail-key">対象日</span><span>${days.join('・')}</span></div>
-    ${reason ? `<div class="success-detail-row"><span class="success-detail-key">内容</span><span style="text-align:right;">${reason}</span></div>` : ''}`;
+    <div class="success-detail-row"><span class="success-detail-key">変更する日</span><span>${days.join('・')}</span></div>
+    ${reason ? `<div class="success-detail-row"><span class="success-detail-key">変更内容</span><span style="text-align:right;">${reason}</span></div>` : ''}`;
 }
 
 function showSuccess(name, days, reason) {
@@ -561,7 +539,7 @@ function showSuccess(name, days, reason) {
 }
 
 // ── 初期化 ──
-// 最初の週は、取り消せる日（今日以降・提供あり）が1つでもある一番近い週にする
+// 最初の週は、変更できる日（今日以降・提供あり）が1つでもある一番近い週にする
 (function setInitialWeek() {
   const tIso = todayISO();
   for (const off of WEEK_OFFSETS) {
@@ -570,7 +548,6 @@ function showSuccess(name, days, reason) {
     if (hasSelectable) { weekOffset = off; break; }
   }
 })();
-pickKind('キャンセル');
 renderWeeks();
 renderDays();
 updateDeadlineNote();
