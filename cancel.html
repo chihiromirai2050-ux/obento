@@ -360,6 +360,20 @@ function todayISO() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
+// 変更依頼は「お届け日の2営業日前」まで（土日はカウントしない）。
+// 今日から2営業日後（＝そのお届け日）以降だけ変更可。
+const CHANGE_LEAD_BIZDAYS = 2;
+function changeMinISO() {
+  const d = new Date(); d.setHours(0,0,0,0);
+  let added = 0;
+  while (added < CHANGE_LEAD_BIZDAYS) {
+    d.setDate(d.getDate() + 1);
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6) added++; // 日(0)・土(6)は数えない
+  }
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
 function toggleAck() {
   acked = !acked;
   document.getElementById('ack-label').classList.toggle('checked', acked);
@@ -389,17 +403,20 @@ function renderDays() {
   const w = getWeekDates(weekOffset);
   const grid = document.getElementById('day-grid');
   const tIso = todayISO();
+  const minIso = changeMinISO(); // これ以降のお届け日だけ変更可（＝2日前まで）
   const menus = getMyWeekMenus(); // 本人の注文（なければ null）
   grid.innerHTML = DAYS.map((day, i) => {
     const iso = w.isos[i];
     const dateLabel = `${w.labels[i]}(${day})`;
     const closed = CLOSED_DATES.includes(iso);
-    const past = iso <= tIso; // 今日はもう受け取り済みなので変更不可
-    const disabled = closed || past;
+    const received = iso <= tIso;  // 当日・過ぎた日 → 受取済み
+    const tooLate = iso < minIso;  // お届け日の2日前を過ぎた（前日など）→ 変更不可
+    const disabled = closed || tooLate;
     const sel = !!selectedDays[dateLabel];
     let state = '';
     if (closed) state = '提供なし';
-    else if (past) state = '受取済み';
+    else if (received) state = '受取済み';
+    else if (tooLate) state = '締切すぎ';
 
     // 選べる曜日には「その日の注文内容」を表示
     let menuLine = '';
@@ -430,19 +447,8 @@ function toggleDay(label) {
 
 function updateDeadlineNote() {
   const note = document.getElementById('deadline-note');
-  const w = getWeekDates(weekOffset);
-  const [y, m, d] = w.isos[0].split('-').map(Number);
-  const mon = new Date(y, m - 1, d);
-  const deadline = new Date(mon); deadline.setDate(mon.getDate() - 5); deadline.setHours(23, 59, 59, 999);
-  const dl = `${deadline.getMonth()+1}/${deadline.getDate()}`;
-  const now = new Date();
-  if (now > deadline) {
-    note.className = 'deadline-note warn';
-    note.innerHTML = `⚠️ この週は締め切り（${dl}(水)）を過ぎています。すでにお店へ発注済みのため、<b>変更できない場合があります</b>。それでも依頼する場合は送信してください。`;
-  } else {
-    note.className = 'deadline-note ok';
-    note.innerHTML = `✓ まだ締め切り前です（締め切り：${dl}(水)）。変更できます。`;
-  }
+  note.className = 'deadline-note ok';
+  note.innerHTML = `ℹ️ 変更の依頼ができるのは<b>お届け日の2営業日前まで</b>です（土日は数えません）。それ以降・当日・過ぎた日は変更できません。`;
 }
 
 function submitRequest() {
@@ -538,10 +544,10 @@ function showSuccess(name, days, reason) {
 // ── 初期化 ──
 // 最初の週は、変更できる日（今日以降・提供あり）が1つでもある一番近い週にする
 (function setInitialWeek() {
-  const tIso = todayISO();
+  const minIso = changeMinISO();
   for (const off of WEEK_OFFSETS) {
     const w = getWeekDates(off);
-    const hasSelectable = w.isos.some(iso => iso > tIso && !CLOSED_DATES.includes(iso));
+    const hasSelectable = w.isos.some(iso => iso >= minIso && !CLOSED_DATES.includes(iso));
     if (hasSelectable) { weekOffset = off; break; }
   }
 })();
@@ -566,7 +572,7 @@ updateDeadlineNote();
       const w = getWeekDates(weekOffset);
       const iso = w.isos[i];
       const label = `${w.labels[i]}(${DAYS[i]})`;
-      if (iso > todayISO() && !CLOSED_DATES.includes(iso)) {
+      if (iso >= changeMinISO() && !CLOSED_DATES.includes(iso)) {
         selectedDays[label] = true;
         renderDays();
       }
