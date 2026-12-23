@@ -360,18 +360,19 @@ function todayISO() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-// 変更依頼は「お届け日の2営業日前」まで（土日はカウントしない）。
+// 変更依頼は「お届け日の2営業日前」まで。営業日は会社の営業日（土日・祝日・休業日は数えない）。
 // 今日から2営業日後（＝そのお届け日）以降だけ変更可。
 const CHANGE_LEAD_BIZDAYS = 2;
 function changeMinISO() {
   const d = new Date(); d.setHours(0,0,0,0);
+  const toISO = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
   let added = 0;
   while (added < CHANGE_LEAD_BIZDAYS) {
     d.setDate(d.getDate() + 1);
     const dow = d.getDay();
-    if (dow !== 0 && dow !== 6) added++; // 日(0)・土(6)は数えない
+    if (dow !== 0 && dow !== 6 && !CLOSED_DATES.includes(toISO(d))) added++; // 土日・休業日は数えない
   }
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return toISO(d);
 }
 
 function toggleAck() {
@@ -448,7 +449,7 @@ function toggleDay(label) {
 function updateDeadlineNote() {
   const note = document.getElementById('deadline-note');
   note.className = 'deadline-note ok';
-  note.innerHTML = `ℹ️ 変更の依頼ができるのは<b>お届け日の2営業日前まで</b>です（土日は数えません）。それ以降・当日・過ぎた日は変更できません。`;
+  note.innerHTML = `ℹ️ 変更の依頼ができるのは<b>お届け日の2営業日前まで</b>です（会社の営業日で数えます。土日・祝日・休業日は含みません）。それ以降・当日・過ぎた日は変更できません。`;
 }
 
 function submitRequest() {
