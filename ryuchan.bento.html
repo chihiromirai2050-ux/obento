@@ -1950,14 +1950,19 @@ function renderOrdersTable() {
   const closedThu = isClosedMD(wk.木);
   const closedFri = isClosedMD(wk.金);
 
-  // M/D が今日以前か（今日はもう受け取り済みなので、今日・過去は変更できない＝リンクにしない）
-  const today0 = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
-  const isPastMD = (md) => {
+  // 変更はお届け日の2営業日前まで（土日は数えない）。今日から2営業日後より前のお届け日は変更できない＝リンクにしない。
+  const changeMin = (() => {
+    const d = new Date(); d.setHours(0,0,0,0);
+    let added = 0;
+    while (added < 2) { d.setDate(d.getDate() + 1); const dow = d.getDay(); if (dow !== 0 && dow !== 6) added++; }
+    return d;
+  })();
+  const isLockedMD = (md) => {
     if (!md) return false;
     const [m, d] = md.split('/').map(Number);
     const y = new Date().getFullYear();
     const dt = new Date(y, m - 1, d); dt.setHours(0, 0, 0, 0);
-    return dt <= today0;
+    return dt < changeMin; // お届け日が今日+2日より前 → 変更不可
   };
 
   // 提供なし→「提供なし」、過ぎた日→通常の緑タグ（押せない）、
@@ -1966,7 +1971,7 @@ function renderOrdersTable() {
   const cell = (v, isClosed, name, dayChar, md) => {
     if (isClosed) return `<span style="color:var(--text-light);font-weight:500;">提供なし</span>`;
     if (!(v && String(v).trim())) return `<span style="color:var(--text-light);">—</span>`;
-    if (isPastMD(md)) {
+    if (isLockedMD(md)) {
       return `<span style="display:inline-block;background:var(--green-pale);border-radius:6px;padding:4px 10px;font-weight:500;color:var(--green-deep);white-space:nowrap;">${v}</span>`;
     }
     return `<a class="order-cell-link" href="cancel.html?name=${encodeURIComponent(name || '')}&week=${encodeURIComponent(ordersActiveWeek || '')}&day=${encodeURIComponent(dayChar)}" title="${dayChar}曜の注文を変更"><span class="otag" style="display:inline-flex;align-items:center;gap:5px;background:#fff;border:1.5px solid var(--green-bright);border-radius:8px;padding:4px 10px;font-weight:500;color:#1a7050;white-space:nowrap;">${v}${pencilSvg}</span></a>`;
