@@ -663,7 +663,7 @@
     <div id="orders-table-panel" style="display:none;margin-top:14px;">
       <div style="margin-bottom:12px;background:#fffef9;border:1px solid #e8e3d8;border-radius:10px;padding:9px 13px;font-size:12px;line-height:1.7;color:#3a5448;display:flex;align-items:flex-start;gap:7px;">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1a7050" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>
-        <span><b style="color:#1a7050;">えんぴつマークの付いた日</b>は、押すと変更の依頼ができます。</span>
+        <span><b style="color:#1a7050;">えんぴつマークの付いた日</b>は、押すと変更の依頼ができます。マークのない日は、変更の受付期日（お届け日の2営業日前）を過ぎています。</span>
       </div>
       <div id="orders-table-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
         <div style="padding:20px 0;text-align:center;color:var(--text-light);font-size:13px;">読み込み中…</div>
@@ -1027,12 +1027,26 @@ function offsetForDate(d) {
   }
   return null;
 }
+// ✏️ 締め切りの特別変更（この週だけ締め切り日を変えたいとき）
+//   キー＝その週の「月曜」のISO(YYYY-MM-DD) ／ 値＝締め切り日時（ローカル時刻）
+//   不要になったら、その行を消せば通常（前週水曜 23:59）に戻ります。
+const DEADLINE_OVERRIDES = {
+  '2027-01-04': '2026-12-29T23:59:59', // 年末休みのため、1/4〜1/8の週だけ 12/29(火)23:59 締切
+};
+const WD_LABELS = ['日','月','火','水','木','金','土'];
+// その週の月曜(Date)から締め切り日時(Date)を返す（特別設定があれば優先、なければ前週水曜23:59）
+function weekDeadline(mon) {
+  const key = `${mon.getFullYear()}-${String(mon.getMonth()+1).padStart(2,'0')}-${String(mon.getDate()).padStart(2,'0')}`;
+  if (DEADLINE_OVERRIDES[key]) return new Date(DEADLINE_OVERRIDES[key]);
+  const dl = new Date(mon); dl.setDate(mon.getDate() - 5); dl.setHours(23, 59, 59, 999);
+  return dl;
+}
 function deadlineInfo(off) {
   const wd = getWeekDates(off);
   const [y, m, dd] = wd.isos[0].split('-').map(Number);
   const mon = new Date(y, m - 1, dd);
-  const deadline = new Date(mon); deadline.setDate(mon.getDate() - 5); deadline.setHours(23, 59, 59, 999);
-  return { passed: new Date() > deadline, text: `${deadline.getMonth()+1}/${deadline.getDate()}` };
+  const deadline = weekDeadline(mon);
+  return { passed: new Date() > deadline, text: `${deadline.getMonth()+1}/${deadline.getDate()}`, wd: WD_LABELS[deadline.getDay()] };
 }
 
 function toggleWeekPicker() {
@@ -1065,7 +1079,7 @@ function renderWeekTabs() {
     const wd = getWeekDates(off);
     const di = deadlineInfo(off);
     const active = off === currentWeekOffset;
-    const status = di.passed ? '締切後・遅れて受付中' : `締切 ${di.text}(水)`;
+    const status = di.passed ? '締切後・遅れて受付中' : `締切 ${di.text}(${di.wd})`;
     const relColor = active ? '#8fd9b3' : (di.passed ? 'var(--orange-accent)' : 'var(--green-mid)');
     const statusColor = active ? (di.passed ? '#f3b07a' : 'rgba(255,255,255,0.82)') : (di.passed ? 'var(--orange-accent)' : 'var(--text-light)');
     return `<button onclick="selectWeekAndOpen(${off})" style="flex:1;min-width:0;text-align:left;cursor:pointer;font-family:'Noto Sans JP',sans-serif;
@@ -1621,9 +1635,7 @@ function handleSubmit() {
   now.setHours(0, 0, 0, 0);
   const [wy, wm, wd] = dateISOs[0].split('-').map(Number);
   const wMon = new Date(wy, wm - 1, wd);
-  const wDeadline = new Date(wMon);
-  wDeadline.setDate(wMon.getDate() - 5);
-  wDeadline.setHours(23, 59, 59, 999);
+  const wDeadline = weekDeadline(wMon);
   if (now > wDeadline) {
     const ok = confirm(`「${dates[0]}(月)〜${dates[4]}(金)」の週への注文です。\nこの週は締め切り（${wDeadline.getMonth()+1}/${wDeadline.getDate()}）を過ぎていますが、遅れてのご注文も受け付けています。\nこの週で注文してよろしいですか？`);
     if (!ok) return;
@@ -1741,9 +1753,7 @@ function resetForm() {
     const iso = getWeekDates(w.offset).isos[0];
     const [y, m, d] = iso.split('-').map(Number);
     const mon = new Date(y, m - 1, d);
-    const deadline = new Date(mon);
-    deadline.setDate(mon.getDate() - 5);
-    deadline.setHours(23, 59, 59, 999);
+    const deadline = weekDeadline(mon);
     if (now <= deadline) { chosen = w.offset; break; } // 締め切り前の最初の週
   }
   // 全部締め切り済みなら一番先の週
@@ -1768,10 +1778,10 @@ function updateDeadlineChip() {
   // 選択中の週の月曜(dateISOs[0])から、その前週の水曜を締め切りとする
   const [y, m, d] = dateISOs[0].split('-').map(Number);
   const mon = new Date(y, m - 1, d);
-  const deadlineWed = new Date(mon);
-  deadlineWed.setDate(mon.getDate() - 5); // 月曜の5日前 = 前週の水曜
+  const deadline = weekDeadline(mon);
   const fmt = dt => `${dt.getMonth()+1}/${dt.getDate()}`;
-  chip.textContent = `⏰ 締め切り：${fmt(deadlineWed)}(水) 23:59`;
+  const hhmm = `${String(deadline.getHours()).padStart(2,'0')}:${String(deadline.getMinutes()).padStart(2,'0')}`;
+  chip.textContent = `⏰ 締め切り：${fmt(deadline)}(${WD_LABELS[deadline.getDay()]}) ${hhmm}`;
 }
 updateDeadlineChip();
 
