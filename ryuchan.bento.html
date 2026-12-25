@@ -695,7 +695,7 @@
   <!-- メニュー選択 -->
   <div class="menu-section fade-in">
     <!-- メニュータブ -->
-    <div style="display:flex;gap:6px;margin-bottom:14px;">
+    <div id="tab-bar" style="display:flex;gap:6px;margin-bottom:14px;">
       <button id="tab-kami" onclick="switchTab('kami')" style="flex:1;padding:10px 4px;background:var(--green-pale);color:var(--green-deep);border:none;border-radius:10px;font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;cursor:pointer;line-height:1.3;">月・火・水🍱</button>
       <button id="tab-thu" onclick="switchTab('thu')" style="flex:1;padding:10px 4px;background:#eee;color:var(--text-mid);border:none;border-radius:10px;font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;cursor:pointer;line-height:1.3;">木🍱</button>
       <button id="tab-fri" onclick="switchTab('fri')" style="flex:1;padding:10px 4px;background:#eee;color:var(--text-mid);border:none;border-radius:10px;font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;cursor:pointer;line-height:1.3;">金🍱</button>
@@ -999,6 +999,7 @@ function selectWeek(offset) {
   updateDeadlineChip();
   const tw = document.getElementById('target-week');
   if (tw) tw.textContent = w.weekLabel;
+  updateTabVisibility();
   renderMenuArea();
   renderDays();
   updateAll();
@@ -1217,10 +1218,39 @@ function switchTab(tab) {
   document.querySelector('.menu-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// 各お店の担当曜日
+const SHOP_DAYS = { kami: ['月','火','水'], thu: ['木'], fri: ['金'] };
+const shopHasOpenDay = (tab) => SHOP_DAYS[tab].some(d => !closedDays[d]);
+const openShopTabs = () => ['kami','thu','fri'].filter(shopHasOpenDay);
+// その週に営業している店だけタブを出す。全休業の店は隠し、1店だけならタブ列ごと隠す。
+function updateTabVisibility() {
+  const open = openShopTabs();
+  ['kami','thu','fri'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.style.display = open.includes(t) ? '' : 'none';
+  });
+  const bar = document.getElementById('tab-bar');
+  if (bar) bar.style.display = open.length <= 1 ? 'none' : 'flex';
+  if (open.length > 0 && !open.includes(currentTab)) currentTab = open[0];
+  ['kami','thu','fri'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (!el) return;
+    const on = t === currentTab;
+    el.style.background = on ? 'var(--green-pale)' : '#eee';
+    el.style.color = on ? 'var(--green-deep)' : 'var(--text-mid)';
+  });
+  updateShopBanner(currentTab);
+}
+
 
 function renderMenuArea() {
   const OKAZU_COLORS = ['#e8a099','#e8b899','#e8cc99','#dda899','#e8a0ad','#dda899','#e8bc99'];
   const area = document.getElementById('menu-area');
+
+  if (openShopTabs().length === 0) {
+    area.innerHTML = `<div style="padding:22px;text-align:center;color:var(--text-light);font-size:14px;">この週は、お弁当の提供がありません。</div>`;
+    return;
+  }
 
   if (currentTab === 'kami') {
     const col = '#2e7d32';
@@ -1326,8 +1356,9 @@ function renderMenuArea() {
 // ── 曜日行描画 ──────────────────────────
 function renderDays() {
   const container = document.getElementById('days-container');
-  container.innerHTML = DAYS.map((day, di) => {
-    const isClosed = closedDays[day];
+  const out = DAYS.map((day, di) => {
+    if (closedDays[day]) return ''; // 休業日は表示しない
+    const isClosed = false;
     const items = selections[day];
     const hasItems = items.length > 0;
     return `
@@ -1367,6 +1398,7 @@ function renderDays() {
            </div>`}
     </div>
   `}).join('');
+  container.innerHTML = out || `<div style="padding:18px;text-align:center;color:var(--text-light);font-size:14px;background:#fff;border-radius:14px;box-shadow:0 2px 12px rgba(26,61,43,0.07);">この週は、お弁当の提供がありません。</div>`;
 }
 
 // ── タップ処理（曜日ポップアップで選択） ──────────────────────────
@@ -1550,6 +1582,7 @@ function updateAll() {
   let total = 0;
   const rows = document.getElementById('summary-rows');
   rows.innerHTML = DAYS.map((day) => {
+    if (closedDays[day]) return ''; // 休業日はサマリーに出さない
     const items = selections[day];
     const isSkip = skipped[day];
     if (items.length > 0) {
@@ -1766,6 +1799,7 @@ function resetForm() {
 })();
 
 renderWeekTabs();
+updateTabVisibility();
 renderMenuArea();
 updateShopBanner(currentTab);
 renderDays();
